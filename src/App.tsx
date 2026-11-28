@@ -116,7 +116,7 @@ export function App() {
         />
       )}
       <Navbar onOpenRsvp={scrollToRsvp} />
-      <main>
+      <main className="overflow-x-hidden w-full max-w-[100vw]">
         <Hero onRsvpClick={scrollToRsvp} />
         <WarmWelcome />
         <OurStory />
@@ -184,7 +184,7 @@ export function App() {
   const wishlistView = (
     <>
       <Navbar onOpenRsvp={() => navigate('/#rsvp')} />
-      <main className="pt-20">
+      <main className="pt-20 overflow-x-hidden w-full max-w-[100vw]">
         <GiftWishlist onNotify={addToast} />
       </main>
       <Footer />

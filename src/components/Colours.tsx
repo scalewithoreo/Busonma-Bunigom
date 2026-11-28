@@ -19,7 +19,7 @@ export const Colours: FC = () => {
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeLookId, setActiveLookId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'runway' | 'grid'>('runway');
+  const [viewMode, setViewMode] = useState<'runway' | 'grid'>('grid');
   const [activeRunwayIndex, setActiveRunwayIndex] = useState<number>(0);
 
   const filteredLooks = useMemo(() => {
@@ -323,177 +323,17 @@ export const Colours: FC = () => {
           </div>
         </div>
 
-        {/* View Mode: RUNWAY (Horizontal Swipeable Track with Filmstrip) */}
-        {viewMode === 'runway' && (
-          <div className="relative max-w-6xl mx-auto">
-            {/* Mobile Swipe Cue Banner */}
-            <div className="flex sm:hidden items-center justify-between px-3.5 py-2 mb-2 rounded-2xl bg-brand-gold/15 border border-brand-gold/40 text-brand-espresso shadow-xs">
-              <div className="flex items-center gap-1 text-[11px] font-sans font-bold tracking-wider uppercase text-brand-goldDark">
-                <ChevronLeft className="w-3.5 h-3.5 animate-pulse text-brand-goldDark shrink-0" />
-                <span>Swipe sideways to explore styles</span>
-                <ChevronRight className="w-3.5 h-3.5 animate-pulse text-brand-goldDark shrink-0" />
-              </div>
-              <span className="text-[10px] font-mono font-bold text-brand-espresso bg-white/80 px-2 py-0.5 rounded-full border border-brand-gold/30 shrink-0">
-                {activeRunwayIndex + 1} / {filteredLooks.length}
-              </span>
-            </div>
-
-            {/* Desktop Runway Top Arrows */}
-            {filteredLooks.length > 1 && (
-              <div className="hidden sm:flex items-center justify-between pointer-events-none absolute -top-12 right-0 gap-2 z-20">
-                <button
-                  type="button"
-                  onClick={() => scrollRunway('left')}
-                  className="pointer-events-auto p-2 rounded-full bg-white/90 hover:bg-white text-brand-espresso shadow-md border border-brand-sand/60 transition-all hover:scale-105"
-                  aria-label="Previous look"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollRunway('right')}
-                  className="pointer-events-auto p-2 rounded-full bg-white/90 hover:bg-white text-brand-espresso shadow-md border border-brand-sand/60 transition-all hover:scale-105"
-                  aria-label="Next look"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            {/* Mobile Floating Arrow Buttons */}
-            {filteredLooks.length > 1 && (
-              <div className="sm:hidden pointer-events-none absolute top-1/2 -translate-y-12 inset-x-0 flex items-center justify-between z-20 px-1">
-                <button
-                  type="button"
-                  onClick={() => scrollRunway('left')}
-                  className="pointer-events-auto p-2 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md border border-white/20 active:scale-90 transition-transform"
-                  aria-label="Previous style"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollRunway('right')}
-                  className="pointer-events-auto p-2 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md border border-white/20 active:scale-90 transition-transform"
-                  aria-label="Next style"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            {/* Horizontal Runway Track */}
-            <div
-              ref={runwayRef}
-              onScroll={handleRunwayScroll}
-              className="flex gap-3.5 sm:gap-6 overflow-x-auto snap-x snap-mandatory py-3 sm:py-4 px-2 sm:px-4 no-scrollbar scroll-smooth"
-              style={{ WebkitOverflowScrolling: 'touch' }}
-            >
-              {filteredLooks.map((look, index) => (
-                <div
-                  key={look.id}
-                  data-runway-card
-                  onClick={() => setActiveLookId(look.id)}
-                  className="w-[76vw] max-w-[310px] sm:w-[340px] md:w-[360px] shrink-0 snap-center group cursor-pointer flex flex-col bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-brand-sand/40 hover:-translate-y-1.5"
-                >
-                  <div className="relative aspect-[3/4] overflow-hidden bg-brand-espresso">
-                    <img
-                      loading="lazy"
-                      decoding="async"
-                      src={look.src}
-                      alt={look.title}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-5">
-                      <span className="text-white text-xs font-sans uppercase tracking-widest flex items-center gap-1.5">
-                        <Maximize2 className="w-4 h-4 text-brand-gold" />
-                        Enlarge Look
-                      </span>
-                    </div>
-                    {look.category && (
-                      <div className="absolute top-4 left-4">
-                        <span className="bg-brand-espresso/80 backdrop-blur-md text-brand-cream text-[11px] font-sans uppercase tracking-widest px-3 py-1 rounded-full border border-white/10 shadow-sm">
-                          {look.category}
-                        </span>
-                      </div>
-                    )}
-                    <div className="absolute top-4 right-4">
-                      <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-mono px-2.5 py-1 rounded-full border border-white/10">
-                        {index + 1} / {filteredLooks.length}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-5 sm:p-6 flex flex-col flex-1 justify-between bg-white">
-                    <div>
-                      <h4 className="font-serif text-lg sm:text-xl text-brand-espresso mb-1.5 group-hover:text-brand-primary transition-colors line-clamp-1">
-                        {look.title}
-                      </h4>
-                      <p className="font-sans text-brand-muted text-xs sm:text-sm leading-relaxed line-clamp-2">
-                        {look.caption}
-                      </p>
-                    </div>
-                    <div className="mt-4 pt-3 border-t border-brand-sand/40 flex items-center justify-between text-xs font-sans text-brand-goldDark font-semibold tracking-wider uppercase">
-                      <span>View Full Look</span>
-                      <span className="group-hover:translate-x-1 transition-transform">→</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Quick Glance Thumbnail Scrubber Filmstrip */}
-            <div className="mt-4 pt-2 border-t border-brand-sand/30">
-              <div className="flex items-center justify-between px-2 mb-2">
-                <span className="text-[11px] font-sans uppercase tracking-widest text-brand-goldDark font-semibold">
-                  Quick Selector ({filteredLooks.length} Styles)
-                </span>
-                <span className="text-[11px] font-sans text-brand-muted">
-                  Slide or tap thumbnail
-                </span>
-              </div>
-              <div className="flex gap-2 sm:gap-3 overflow-x-auto pb-2 pt-1 px-2 no-scrollbar scroll-smooth">
-                {filteredLooks.map((look, idx) => (
-                  <button
-                    key={look.id}
-                    type="button"
-                    onClick={() => scrollToLookIndex(idx)}
-                    className={`group relative shrink-0 w-12 h-16 sm:w-14 sm:h-20 rounded-xl overflow-hidden transition-all duration-300 border-2 ${
-                      activeRunwayIndex === idx
-                        ? 'border-brand-gold scale-105 shadow-md ring-2 ring-brand-gold/30 opacity-100'
-                        : 'border-brand-sand/50 opacity-60 hover:opacity-100 hover:border-brand-gold/60'
-                    }`}
-                    title={look.title}
-                  >
-                    <img
-                      loading="lazy"
-                      decoding="async"
-                      src={look.src}
-                      alt={look.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                    <span className="absolute bottom-1 right-1 px-1 rounded bg-black/60 text-[8px] font-mono text-brand-cream">
-                      {idx + 1}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* View Mode: COMPACT GRID (2 columns on mobile, 3 columns on desktop) */}
-        {viewMode === 'grid' && (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6 max-w-6xl mx-auto">
+        {/* Mobile View: Clean Vertical 2-Column Grid (Zero Horizontal Swiping) */}
+        <div className="block sm:hidden">
+          <div className="grid grid-cols-2 gap-3 max-w-6xl mx-auto">
             {filteredLooks.map((look, index) => (
               <motion.div
                 key={look.id}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(index * 0.04, 0.3), duration: 0.4 }}
+                transition={{ delay: Math.min(index * 0.03, 0.25), duration: 0.3 }}
                 onClick={() => setActiveLookId(look.id)}
-                className="group cursor-pointer relative aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-brand-sand/40 bg-brand-espresso"
+                className="group cursor-pointer relative aspect-[3/4] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-brand-sand/40 bg-brand-espresso"
               >
                 <img
                   loading="lazy"
@@ -502,26 +342,23 @@ export const Colours: FC = () => {
                   alt={look.title}
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-between p-3 sm:p-5">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-between p-3">
                   <div className="flex items-center justify-between">
                     {look.category ? (
-                      <span className="bg-brand-espresso/80 backdrop-blur-md text-brand-cream text-[9px] sm:text-[11px] font-sans uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-white/10">
+                      <span className="bg-brand-espresso/80 backdrop-blur-md text-brand-cream text-[9px] font-sans uppercase tracking-widest px-2 py-0.5 rounded-full border border-white/10">
                         {look.category}
                       </span>
                     ) : <span />}
-                    <span className="bg-black/50 text-white/80 text-[10px] font-mono px-2 py-0.5 rounded-full">
+                    <span className="bg-black/50 text-white/80 text-[10px] font-mono px-1.5 py-0.5 rounded-full">
                       {index + 1}
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="font-serif text-sm sm:text-lg text-white font-medium line-clamp-1 mb-1 drop-shadow-md group-hover:text-brand-gold transition-colors">
+                    <h4 className="font-serif text-sm text-white font-medium line-clamp-1 mb-1 drop-shadow-md group-hover:text-brand-gold transition-colors">
                       {look.title}
                     </h4>
-                    <p className="hidden sm:block text-white/70 font-sans text-xs line-clamp-2 leading-relaxed mb-2">
-                      {look.caption}
-                    </p>
-                    <div className="flex items-center gap-1 text-[10px] sm:text-xs font-sans text-brand-gold uppercase tracking-wider font-semibold">
+                    <div className="flex items-center gap-1 text-[10px] font-sans text-brand-gold uppercase tracking-wider font-semibold">
                       <Maximize2 className="w-3 h-3" />
                       <span>Tap to enlarge</span>
                     </div>
@@ -530,7 +367,180 @@ export const Colours: FC = () => {
               </motion.div>
             ))}
           </div>
-        )}
+        </div>
+
+        {/* Desktop View: Runway or Grid (Screen width >= 640px) */}
+        <div className="hidden sm:block">
+          {viewMode === 'runway' ? (
+            <div className="relative max-w-6xl mx-auto">
+              {/* Desktop Runway Top Arrows */}
+              {filteredLooks.length > 1 && (
+                <div className="flex items-center justify-between pointer-events-none absolute -top-12 right-0 gap-2 z-20">
+                  <button
+                    type="button"
+                    onClick={() => scrollRunway('left')}
+                    className="pointer-events-auto p-2 rounded-full bg-white/90 hover:bg-white text-brand-espresso shadow-md border border-brand-sand/60 transition-all hover:scale-105"
+                    aria-label="Previous look"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollRunway('right')}
+                    className="pointer-events-auto p-2 rounded-full bg-white/90 hover:bg-white text-brand-espresso shadow-md border border-brand-sand/60 transition-all hover:scale-105"
+                    aria-label="Next look"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Horizontal Runway Track */}
+              <div
+                ref={runwayRef}
+                onScroll={handleRunwayScroll}
+                className="flex gap-6 overflow-x-auto snap-x snap-mandatory py-4 px-4 no-scrollbar scroll-smooth"
+              >
+                {filteredLooks.map((look, index) => (
+                  <div
+                    key={look.id}
+                    data-runway-card
+                    onClick={() => setActiveLookId(look.id)}
+                    className="w-[340px] md:w-[360px] shrink-0 snap-center group cursor-pointer flex flex-col bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-brand-sand/40 hover:-translate-y-1.5"
+                  >
+                    <div className="relative aspect-[3/4] overflow-hidden bg-brand-espresso">
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={look.src}
+                        alt={look.title}
+                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-5">
+                        <span className="text-white text-xs font-sans uppercase tracking-widest flex items-center gap-1.5">
+                          <Maximize2 className="w-4 h-4 text-brand-gold" />
+                          Enlarge Look
+                        </span>
+                      </div>
+                      {look.category && (
+                        <div className="absolute top-4 left-4">
+                          <span className="bg-brand-espresso/80 backdrop-blur-md text-brand-cream text-[11px] font-sans uppercase tracking-widest px-3 py-1 rounded-full border border-white/10 shadow-sm">
+                            {look.category}
+                          </span>
+                        </div>
+                      )}
+                      <div className="absolute top-4 right-4">
+                        <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-mono px-2.5 py-1 rounded-full border border-white/10">
+                          {index + 1} / {filteredLooks.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-6 flex flex-col flex-1 justify-between bg-white">
+                      <div>
+                        <h4 className="font-serif text-xl text-brand-espresso mb-1.5 group-hover:text-brand-primary transition-colors line-clamp-1">
+                          {look.title}
+                        </h4>
+                        <p className="font-sans text-brand-muted text-sm leading-relaxed line-clamp-2">
+                          {look.caption}
+                        </p>
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-brand-sand/40 flex items-center justify-between text-xs font-sans text-brand-goldDark font-semibold tracking-wider uppercase">
+                        <span>View Full Look</span>
+                        <span className="group-hover:translate-x-1 transition-transform">→</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Quick Glance Thumbnail Scrubber Filmstrip */}
+              <div className="mt-4 pt-2 border-t border-brand-sand/30">
+                <div className="flex items-center justify-between px-2 mb-2">
+                  <span className="text-[11px] font-sans uppercase tracking-widest text-brand-goldDark font-semibold">
+                    Quick Selector ({filteredLooks.length} Styles)
+                  </span>
+                  <span className="text-[11px] font-sans text-brand-muted">
+                    Slide or tap thumbnail
+                  </span>
+                </div>
+                <div className="flex gap-3 overflow-x-auto pb-2 pt-1 px-2 no-scrollbar scroll-smooth">
+                  {filteredLooks.map((look, idx) => (
+                    <button
+                      key={look.id}
+                      type="button"
+                      onClick={() => scrollToLookIndex(idx)}
+                      className={`group relative shrink-0 w-14 h-20 rounded-xl overflow-hidden transition-all duration-300 border-2 ${
+                        activeRunwayIndex === idx
+                          ? 'border-brand-gold scale-105 shadow-md ring-2 ring-brand-gold/30 opacity-100'
+                          : 'border-brand-sand/50 opacity-60 hover:opacity-100 hover:border-brand-gold/60'
+                      }`}
+                      title={look.title}
+                    >
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={look.src}
+                        alt={look.title}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                      <span className="absolute bottom-1 right-1 px-1 rounded bg-black/60 text-[8px] font-mono text-brand-cream">
+                        {idx + 1}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+              {filteredLooks.map((look, index) => (
+                <motion.div
+                  key={look.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: Math.min(index * 0.04, 0.3), duration: 0.4 }}
+                  onClick={() => setActiveLookId(look.id)}
+                  className="group cursor-pointer relative aspect-[3/4] rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-brand-sand/40 bg-brand-espresso"
+                >
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={look.src}
+                    alt={look.title}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-between p-5">
+                    <div className="flex items-center justify-between">
+                      {look.category ? (
+                        <span className="bg-brand-espresso/80 backdrop-blur-md text-brand-cream text-[11px] font-sans uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-white/10">
+                          {look.category}
+                        </span>
+                      ) : <span />}
+                      <span className="bg-black/50 text-white/80 text-[10px] font-mono px-2 py-0.5 rounded-full">
+                        {index + 1}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h4 className="font-serif text-lg text-white font-medium line-clamp-1 mb-1 drop-shadow-md group-hover:text-brand-gold transition-colors">
+                        {look.title}
+                      </h4>
+                      <p className="text-white/70 font-sans text-xs line-clamp-2 leading-relaxed mb-2">
+                        {look.caption}
+                      </p>
+                      <div className="flex items-center gap-1 text-xs font-sans text-brand-gold uppercase tracking-wider font-semibold">
+                        <Maximize2 className="w-3 h-3" />
+                        <span>Tap to enlarge</span>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Lookbook Lightbox Modal */}

@@ -104,28 +104,30 @@ export const Gallery: FC = () => {
           })}
         </div>
 
-        {/* Mobile Continuous Scrolling Ticker */}
-        <div className="sm:hidden -mx-4 overflow-hidden relative pb-4">
-          <motion.div
-            className="flex gap-4 w-max px-4"
-            animate={{ x: ["0%", "-50%"] }}
-            transition={{ repeat: Infinity, ease: "linear", duration: 25 }}
-          >
-            {[...photos, ...photos].map((photo, index) => (
-              <div
-                key={`${photo.id}-mobile-${index}`}
-                onClick={() => setActiveIndex(index % photos.length)}
-                className="w-[220px] h-[280px] relative overflow-hidden rounded-3xl shrink-0 cursor-pointer border border-brand-sand/40 shadow-md"
-              >
-                <img
-                  src={photo.src}
-                  alt={photo.alt}
-                  loading="lazy"
-                  className="w-full h-full object-cover object-center"
-                />
+        {/* Mobile Photo Grid (Vertical scrolling - no horizontal movement) */}
+        <div className="grid sm:hidden grid-cols-2 gap-3 sm:gap-4">
+          {photos.map((photo, index) => (
+            <motion.div
+              key={`${photo.id}-mobile-${index}`}
+              initial={{ opacity: 0, y: 15 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: index * 0.05 }}
+              onClick={() => setActiveIndex(index)}
+              className="relative aspect-[3/4] overflow-hidden rounded-2xl cursor-pointer bg-brand-sand/30 border border-brand-sand/60 shadow-sm active:scale-[0.98] transition-transform"
+            >
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                loading="lazy"
+                className="w-full h-full object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+              <div className="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/20 pointer-events-none">
+                <Maximize2 className="w-3.5 h-3.5" />
               </div>
-            ))}
-          </motion.div>
+            </motion.div>
+          ))}
         </div>
       </div>
 
