@@ -24,6 +24,7 @@ export interface CoupleInfo {
   dateTeaser: string;
   logoImage: string;
   heroImage: string;
+  heroMobileImage?: string;
   heroObjectPosition?: string;
   heroMobileObjectPosition?: string;
   heroDesktopObjectPosition?: string;

@@ -15,15 +15,20 @@ export const Hero: FC<HeroProps> = () => {
     <section id="welcome" className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-brand-espresso">
       {/* Background Image with Cinematic Moody Overlay */}
       <div className="absolute inset-0 z-0">
-        <img decoding="sync"
-          src={wedding.couple.heroImage}
-          alt={wedding.couple.title}
-          className="w-full h-full object-cover scale-100 transition-transform duration-1000 ease-out [object-position:var(--hero-pos-mob)] sm:[object-position:var(--hero-pos-desk)]"
-          style={{
-            '--hero-pos-mob': wedding.couple.heroMobileObjectPosition || wedding.couple.heroObjectPosition || 'center',
-            '--hero-pos-desk': wedding.couple.heroDesktopObjectPosition || wedding.couple.heroObjectPosition || 'center'
-          } as React.CSSProperties}
-        />
+        <picture className="w-full h-full block">
+          {wedding.couple.heroMobileImage && (
+            <source media="(max-width: 640px)" srcSet={wedding.couple.heroMobileImage} />
+          )}
+          <img decoding="sync"
+            src={wedding.couple.heroImage}
+            alt={wedding.couple.title}
+            className="w-full h-full object-cover scale-100 transition-transform duration-1000 ease-out [object-position:var(--hero-pos-mob)] sm:[object-position:var(--hero-pos-desk)]"
+            style={{
+              '--hero-pos-mob': wedding.couple.heroMobileObjectPosition || wedding.couple.heroObjectPosition || 'center',
+              '--hero-pos-desk': wedding.couple.heroDesktopObjectPosition || wedding.couple.heroObjectPosition || 'center'
+            } as React.CSSProperties}
+          />
+        </picture>
         {/* Layered Cinematic Vignette: Clean contrast for text while keeping the couple clearly visible and radiant */}
         <div className="absolute inset-0 bg-black/35 pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-brand-espresso/80 pointer-events-none" />
