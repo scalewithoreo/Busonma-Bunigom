@@ -18,7 +18,11 @@ export const Hero: FC<HeroProps> = () => {
         <img decoding="sync"
           src={wedding.couple.heroImage}
           alt={wedding.couple.title}
-          className={`w-full h-full object-cover scale-100 transition-transform duration-1000 ease-out ${wedding.couple.heroObjectPosition || 'object-center'}`}
+          className="w-full h-full object-cover scale-100 transition-transform duration-1000 ease-out [object-position:var(--hero-pos-mob)] sm:[object-position:var(--hero-pos-desk)]"
+          style={{
+            '--hero-pos-mob': wedding.couple.heroMobileObjectPosition || wedding.couple.heroObjectPosition || 'center',
+            '--hero-pos-desk': wedding.couple.heroDesktopObjectPosition || wedding.couple.heroObjectPosition || 'center'
+          } as React.CSSProperties}
         />
         {/* Layered Cinematic Vignette: Clean contrast for text while keeping the couple clearly visible and radiant */}
         <div className="absolute inset-0 bg-black/35 pointer-events-none" />

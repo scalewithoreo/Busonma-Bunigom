@@ -25,6 +25,8 @@ export interface CoupleInfo {
   logoImage: string;
   heroImage: string;
   heroObjectPosition?: string;
+  heroMobileObjectPosition?: string;
+  heroDesktopObjectPosition?: string;
   rsvpAvatarImage?: string;
   wishlistImage: string;
   wishlistAlt: string;
