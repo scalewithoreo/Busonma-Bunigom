@@ -12,6 +12,7 @@ import {
   resetRolePinToDefault, 
   MASTER_EMERGENCY_PIN 
 } from '../config/adminConfig';
+import { saveAdminPin, syncAdminPinsFromCloud } from '../utils/storage';
 import { useWedding } from '../context/WeddingContext';
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -35,12 +36,19 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState('');
 
-  // Update targetRole if wedding switches
+  // Sync latest PINs from cloud on mount
   useEffect(() => {
-    if (wedding.admin.roles.length > 0) {
+    syncAdminPinsFromCloud(wedding.id);
+  }, [wedding.id]);
+
+  // Update targetRole if wedding switches or authenticatedRole is set
+  useEffect(() => {
+    if (authenticatedRole) {
+      setTargetRole(authenticatedRole);
+    } else if (wedding.admin.roles.length > 0) {
       setTargetRole(wedding.admin.roles[0].role);
     }
-  }, [wedding]);
+  }, [wedding, authenticatedRole]);
 
   // Check lockout state on mount and set up countdown
   useEffect(() => {
@@ -119,7 +127,7 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
     }
   };
 
-  const handleResetPinSubmit = (e: React.FormEvent) => {
+  const handleResetPinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setResetError('');
     setResetSuccess('');
@@ -127,8 +135,14 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
     const activeRoleConfig = wedding.admin.roles.find(r => r.role === targetRole);
     const activeCurrentPin = getStoredPin(targetRole, activeRoleConfig?.defaultPin);
 
-    // Verify current PIN or emergency override
-    if (currentOrMasterPin.trim() !== activeCurrentPin && currentOrMasterPin.trim() !== wedding.admin.emergencyPin && currentOrMasterPin.trim() !== MASTER_EMERGENCY_PIN) {
+    // If user is already authenticated as super admin or enters current PIN / emergency override
+    const isSuper = authenticatedRole && (wedding.admin.roles.find(r => r.role === authenticatedRole)?.isMaster || wedding.admin.roles.find(r => r.role === authenticatedRole)?.accessPoint === 'super');
+    const isAuthorized = isSuper || 
+      currentOrMasterPin.trim() === activeCurrentPin || 
+      currentOrMasterPin.trim() === wedding.admin.emergencyPin || 
+      currentOrMasterPin.trim() === MASTER_EMERGENCY_PIN;
+
+    if (!isAuthorized) {
       setResetError('Authorization failed. Please enter the current PIN for this role or the Master Recovery Code (0000).');
       return;
     }
@@ -143,10 +157,19 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
       return;
     }
 
-    const saved = saveCustomPin(targetRole, newPin);
-    if (saved) {
-      setResetSuccess('PIN updated successfully! You can now log in with your new PIN.');
-      onNotify('PIN Updated', `New PIN for ${targetRole.toUpperCase()} saved.`);
+    try {
+      // 1. Save to local storage & Turso cloud DB
+      await saveAdminPin(targetRole, newPin, wedding.id);
+      saveCustomPin(targetRole, newPin);
+
+      // 2. If logged in as that admin, update session hash
+      if (authenticatedRole === targetRole) {
+        const pinHash = await hashPin(newPin, wedding.admin.pinSalt);
+        localStorage.setItem('admin_pin_hash', pinHash);
+      }
+
+      setResetSuccess('PIN updated and synced to cloud! You can now log in with your new PIN on all devices.');
+      onNotify('PIN Updated', `New PIN for ${targetRole.toUpperCase()} saved & synced.`);
       setTimeout(() => {
         setIsResetModalOpen(false);
         setCurrentOrMasterPin('');
@@ -155,14 +178,17 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
         setResetSuccess('');
         setResetError('');
       }, 1500);
-    } else {
-      setResetError('Failed to save PIN.');
+    } catch (err) {
+      setResetError('Failed to save PIN to cloud. Please try again.');
     }
   };
 
-  const handleRestoreDefaults = () => {
-    wedding.admin.roles.forEach(r => resetRolePinToDefault(r.role));
-    setResetSuccess('All PINs restored to default values.');
+  const handleRestoreDefaults = async () => {
+    for (const r of wedding.admin.roles) {
+      resetRolePinToDefault(r.role);
+      await saveAdminPin(r.role, r.defaultPin, wedding.id);
+    }
+    setResetSuccess('All PINs restored to default values and synced to cloud.');
     onNotify('Defaults Restored', 'All admin PINs have been restored to defaults.');
     setTimeout(() => {
       setIsResetModalOpen(false);
@@ -231,16 +257,16 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
 
               <div>
                 <label className="block text-xs font-sans font-semibold text-brand-espresso uppercase tracking-wider mb-1.5">
-                  Current PIN (or Emergency Override: 0000)
+                  {authenticatedRole ? 'Current PIN (Optional if logged in, or 0000)' : 'Current PIN (or Emergency Override: 0000)'}
                 </label>
                 <input
                   type="password"
                   maxLength={4}
                   value={currentOrMasterPin}
                   onChange={(e) => setCurrentOrMasterPin(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Enter current 4-digit code"
+                  placeholder={authenticatedRole ? "Leave blank or enter current 4-digit code" : "Enter current 4-digit code"}
                   className="w-full px-4 py-3 rounded-xl border border-brand-sand bg-white text-brand-espresso font-mono tracking-widest text-sm focus:border-brand-gold outline-none"
-                  required
+                  required={!authenticatedRole}
                 />
               </div>
 
@@ -310,7 +336,12 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
           }}
           onNotify={onNotify}
           role={authenticatedRole}
-          onOpenResetPin={() => setIsResetModalOpen(true)}
+          onOpenResetPin={() => {
+            if (authenticatedRole) {
+              setTargetRole(authenticatedRole);
+            }
+            setIsResetModalOpen(true);
+          }}
         />
         {resetModalContent}
       </>

@@ -1,6 +1,6 @@
 import { useState, useEffect, FC, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, Users, Mail, MessageSquare, Trash2, Gift, KeyRound, Plus, Check, LogOut, Filter, Heart, Clock, X, Edit2, Upload, RotateCcw, XCircle, Image as ImageIcon, UploadCloud, Eye, Share2, Sparkles, Save, Smartphone, Search, ShieldCheck, EyeOff, UserPlus, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Download, Users, Mail, MessageSquare, Trash2, Gift, KeyRound, Plus, Check, LogOut, Filter, Heart, Clock, X, Edit2, Upload, RotateCcw, XCircle, Image as ImageIcon, UploadCloud, Eye, Share2, Sparkles, Save, Smartphone, Search, ShieldCheck, EyeOff, UserPlus, AlertCircle, CheckCircle2, ChevronDown } from 'lucide-react';
 import { 
   getStoredRsvps, deleteRsvp,
   getStoredGiftPledgesAdmin, exportGiftPledgesCsv, deleteGiftPledge,
@@ -1091,63 +1091,89 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
       }}
     >
       {/* Header */}
-      <div className="bg-brand-espresso px-6 sm:px-12 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0 shadow-md z-20">
-        <div>
-          <h2 className="text-2xl font-serif text-brand-goldLight">{wedding.couple.title}</h2>
-          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-            <span className="text-brand-cream/70 text-xs font-sans tracking-widest uppercase">
-              Admin Dashboard
-            </span>
-            <span className="w-1 h-1 rounded-full bg-brand-gold/60" />
-            <span className="text-brand-goldLight text-xs font-sans font-bold uppercase tracking-wider">
-              {currentRoleConfig?.label || (isSuperAdmin ? 'Super Admin' : (isCoordinator ? 'Event Coordinator' : 'Family Admin'))}
-            </span>
+      <div className="bg-brand-espresso px-4 sm:px-12 py-3.5 sm:py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 shrink-0 shadow-md z-20">
+        <div className="w-full sm:w-auto flex items-center justify-between sm:block">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-serif text-brand-goldLight leading-tight">{wedding.couple.title}</h2>
+            <div className="flex items-center gap-1.5 sm:gap-2 mt-1 flex-wrap">
+              <span className="text-brand-cream/70 text-[10px] sm:text-xs font-sans tracking-widest uppercase">
+                Admin Dashboard
+              </span>
+              <span className="w-1 h-1 rounded-full bg-brand-gold/60" />
+              <span className="text-brand-goldLight text-[10px] sm:text-xs font-sans font-bold uppercase tracking-wider">
+                {currentRoleConfig?.label || (isSuperAdmin ? 'Super Admin' : (isCoordinator ? 'Event Coordinator' : 'Family Admin'))}
+              </span>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
           {isSuperAdmin && onOpenResetPin && (
             <button
               onClick={onOpenResetPin}
-              className="flex items-center gap-2 px-3.5 py-2 bg-brand-gold/15 border border-brand-gold/30 rounded-xl text-brand-goldLight hover:bg-brand-gold/25 transition-colors text-xs font-semibold tracking-wider"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-brand-gold/15 border border-brand-gold/30 rounded-xl text-brand-goldLight hover:bg-brand-gold/25 transition-colors text-xs font-semibold tracking-wider"
               title="Change or reset admin PINs (Master Admin Only)"
             >
-              <KeyRound className="w-4 h-4 text-brand-gold" />
-              <span>Change / Reset Admin PIN</span>
+              <KeyRound className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+              <span className="whitespace-nowrap">Change / Reset PIN</span>
             </button>
           )}
           <button
             onClick={onClose}
-            className="flex items-center gap-2 px-4 py-2 bg-brand-cream/10 rounded-xl text-brand-cream hover:bg-brand-primary hover:text-white transition-colors text-sm font-semibold tracking-wider uppercase"
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-brand-cream/10 rounded-xl text-brand-cream hover:bg-brand-primary hover:text-white transition-colors text-xs sm:text-sm font-semibold tracking-wider uppercase shrink-0"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
             <span>Log Out</span>
           </button>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 px-6 sm:px-12 pt-8 pb-0 shrink-0 overflow-x-auto bg-brand-ivory z-10 border-b border-brand-sand/50" data-lenis-prevent="true">
+      {/* Mobile Quick Dropdown Switcher */}
+      <div className="sm:hidden px-3.5 pt-3 pb-1 bg-brand-ivory border-b border-brand-sand/40 shrink-0">
+        <div className="relative">
+          <select
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value as any)}
+            className="w-full appearance-none bg-white border border-brand-sand/80 rounded-xl px-4 py-2.5 text-xs font-sans font-bold uppercase tracking-wider text-brand-espresso shadow-xs focus:outline-none focus:ring-2 focus:ring-brand-gold/40"
+          >
+            <option value="rsvps">👥 {isFamilyAdmin ? 'My Guests RSVPs' : 'Guest RSVPs'}</option>
+            {!isCoordinator && <option value="codes">🔑 {isFamilyAdmin ? 'My Invite Codes' : 'Invite Codes'}</option>}
+            {isSuperAdmin && (
+              <>
+                <option value="gifts">🎁 Gift Payments</option>
+                <option value="wishlist">❤️ Wishlist</option>
+                <option value="reservations">🏨 Hotel Reservations ({reservations.length})</option>
+                <option value="invitations">🖼️ Invitations</option>
+                <option value="admins">🛡️ Admins & Roles</option>
+              </>
+            )}
+          </select>
+          <ChevronDown className="w-4 h-4 text-brand-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
+      </div>
+
+      {/* Navigation Tabs (Smooth Horizontal Swipeable Pills, Zero Scrollbar Glitch) */}
+      <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-12 pt-2 sm:pt-6 pb-0 shrink-0 overflow-x-auto no-scrollbar bg-brand-ivory z-10 border-b border-brand-sand/50 overscroll-x-contain touch-pan-x" data-lenis-prevent="true">
         <button
           onClick={() => setActiveTab('rsvps')}
-          className={`px-6 py-3 rounded-t-2xl text-xs font-sans font-bold tracking-widest uppercase transition-colors flex items-center gap-2 ${
+          className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
             activeTab === 'rsvps'
-              ? 'bg-brand-espresso text-brand-goldLight'
+              ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
               : 'bg-white text-brand-muted hover:bg-brand-sand/50'
           }`}
         >
-          <Users className="w-4 h-4" /> {isFamilyAdmin ? 'My Guests RSVPs' : 'Guest RSVPs'}
+          <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {isFamilyAdmin ? 'My Guests RSVPs' : 'Guest RSVPs'}
         </button>
 
         {!isCoordinator && (
           <button
             onClick={() => setActiveTab('codes')}
-            className={`px-6 py-3 rounded-t-2xl text-xs font-sans font-bold tracking-widest uppercase transition-colors flex items-center gap-2 ${
+            className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'codes'
-                ? 'bg-brand-espresso text-brand-goldLight'
+                ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
                 : 'bg-white text-brand-muted hover:bg-brand-sand/50'
             }`}
           >
-            <KeyRound className="w-4 h-4" /> {isFamilyAdmin ? 'My Invite Codes' : 'Invite Codes'}
+            <KeyRound className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {isFamilyAdmin ? 'My Invite Codes' : 'Invite Codes'}
           </button>
         )}
 
@@ -1155,37 +1181,37 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
           <>
             <button
               onClick={() => setActiveTab('gifts')}
-              className={`px-6 py-3 rounded-t-2xl text-xs font-sans font-bold tracking-widest uppercase transition-colors flex items-center gap-2 ${
+              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
                 activeTab === 'gifts'
-                  ? 'bg-brand-espresso text-brand-goldLight'
-                  : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
+                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
               }`}
             >
-              <Gift className="w-4 h-4" /> Gift Payments
+              <Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Gift Payments
             </button>
 
             <button
               onClick={() => setActiveTab('wishlist')}
-              className={`px-6 py-3 rounded-t-2xl text-xs font-sans font-bold tracking-widest uppercase transition-colors flex items-center gap-2 ${
+              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
                 activeTab === 'wishlist'
-                  ? 'bg-brand-espresso text-brand-goldLight'
-                  : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
+                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
               }`}
             >
-              <Heart className="w-4 h-4" /> Wishlist
+              <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Wishlist
             </button>
 
             <button
               onClick={() => setActiveTab('reservations')}
-              className={`px-6 py-3 rounded-t-2xl text-xs font-sans font-bold tracking-widest uppercase transition-colors flex items-center gap-2 ${
+              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
                 activeTab === 'reservations'
-                  ? 'bg-brand-espresso text-brand-goldLight'
-                  : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
+                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
               }`}
             >
-              <Clock className="w-4 h-4" /> Reservations
+              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Reservations
               {reservations.length > 0 && (
-                <span className="bg-brand-primary text-white px-2 py-0.5 rounded-full text-[10px] ml-1">
+                <span className="bg-brand-primary text-white px-1.5 py-0.5 rounded-full text-[9px] ml-1">
                   {reservations.length}
                 </span>
               )}
@@ -1193,31 +1219,31 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
 
             <button
               onClick={() => setActiveTab('invitations')}
-              className={`px-6 py-3 rounded-t-2xl text-xs font-sans font-bold tracking-widest uppercase transition-colors flex items-center gap-2 ${
+              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
                 activeTab === 'invitations'
-                  ? 'bg-brand-espresso text-brand-goldLight'
-                  : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
+                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
               }`}
             >
-              <ImageIcon className="w-4 h-4" /> Invitations
+              <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Invitations
             </button>
 
             <button
               onClick={() => setActiveTab('admins')}
-              className={`px-6 py-3 rounded-t-2xl text-xs font-sans font-bold tracking-widest uppercase transition-colors flex items-center gap-2 ${
+              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
                 activeTab === 'admins'
-                  ? 'bg-brand-espresso text-brand-goldLight'
-                  : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
+                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
               }`}
             >
-              <ShieldCheck className="w-4 h-4" /> Admins & Roles
+              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Admins & Roles
             </button>
           </>
         )}
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto bg-brand-ivory p-6 sm:p-12" style={{ WebkitOverflowScrolling: 'touch' }} data-lenis-prevent="true">
+      <div className="flex-1 min-h-0 overflow-y-auto bg-brand-ivory p-3.5 sm:p-8 lg:p-12 overscroll-contain touch-pan-y" style={{ WebkitOverflowScrolling: 'touch' }} data-lenis-prevent="true">
         <div className="max-w-7xl mx-auto">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-4">
@@ -1424,38 +1450,38 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                     </button>
                   </div>
 
-                  <div className="overflow-x-auto min-h-[400px]" data-lenis-prevent="true">
+                  <div className="overflow-x-auto min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-brand-cream/30 text-xs uppercase tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
-                          <th className="p-6 font-semibold w-16 text-center text-brand-muted">#</th>
-                          <th className="p-6 font-semibold">Guest Name</th>
-                          <th className="p-6 font-semibold">Status</th>
-                          <th className="p-6 font-semibold">Day-Of Check-In</th>
-                          <th className="p-6 font-semibold">Contact / Message</th>
-                          <th className="p-6 font-semibold">Date</th>
-                          <th className="p-6 font-semibold text-right">Action</th>
+                        <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
+                          <th className="p-3 sm:p-5 font-semibold w-12 sm:w-16 text-center text-brand-muted">#</th>
+                          <th className="p-3 sm:p-5 font-semibold">Guest Name</th>
+                          <th className="p-3 sm:p-5 font-semibold">Status</th>
+                          <th className="p-3 sm:p-5 font-semibold">Day-Of Check-In</th>
+                          <th className="p-3 sm:p-5 font-semibold">Contact / Message</th>
+                          <th className="p-3 sm:p-5 font-semibold">Date</th>
+                          <th className="p-3 sm:p-5 font-semibold text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="text-sm font-sans text-brand-espresso">
+                      <tbody className="text-xs sm:text-sm font-sans text-brand-espresso">
                         {filteredRsvps.length === 0 ? (
                           <tr>
-                            <td colSpan={6} className="p-12 text-center text-brand-muted text-base">
+                            <td colSpan={7} className="p-8 sm:p-12 text-center text-brand-muted text-sm sm:text-base">
                               {rsvps.length > 0 ? 'No guests found for this filter.' : 'No RSVPs received yet.'}
                             </td>
                           </tr>
                         ) : (
                           filteredRsvps.map((rsvp, index) => (
                             <tr key={rsvp.id} className="border-b border-brand-sand/30 hover:bg-brand-cream/20 transition-colors">
-                              <td className="p-6 text-center text-brand-muted/70 font-mono text-xs">
+                              <td className="p-3 sm:p-5 text-center text-brand-muted/70 font-mono text-xs">
                                 {index + 1}
                               </td>
-                              <td className="p-6 font-semibold whitespace-nowrap text-base">
+                              <td className="p-3 sm:p-5 font-semibold whitespace-nowrap text-sm sm:text-base">
                                 {rsvp.firstName} {rsvp.lastName}
                               </td>
-                              <td className="p-6">
+                              <td className="p-3 sm:p-5">
                                 <div className="flex flex-col items-start gap-1.5">
-                                  <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                                  <span className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider ${
                                     rsvp.attendance === 'yes' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                                   }`}>
                                     {rsvp.attendance === 'yes' ? 'Attending' : 'Declined'}
@@ -1467,7 +1493,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                   )}
                                 </div>
                               </td>
-                              <td className="p-6">
+                              <td className="p-3 sm:p-5">
                                 <div className="flex flex-col items-start gap-1">
                                   <button
                                     onClick={() => handleToggleCheckIn(rsvp)}
@@ -1488,23 +1514,23 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                   )}
                                 </div>
                               </td>
-                              <td className="p-6 min-w-[250px]">
+                              <td className="p-3 sm:p-5 min-w-[200px] sm:min-w-[250px]">
                                 {rsvp.email && (
-                                  <div className="flex items-center gap-2 text-sm text-brand-muted mb-2 font-medium">
-                                    <Mail className="w-4 h-4" /> {rsvp.email}
+                                  <div className="flex items-center gap-1.5 text-xs sm:text-sm text-brand-muted mb-1.5 font-medium">
+                                    <Mail className="w-3.5 h-3.5" /> {rsvp.email}
                                   </div>
                                 )}
                                 {rsvp.message && (
-                                  <div className="flex items-start gap-2 text-sm italic bg-brand-ivory p-3 rounded-xl">
-                                    <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-brand-goldDark" />
+                                  <div className="flex items-start gap-1.5 text-xs italic bg-brand-ivory p-2 sm:p-3 rounded-xl">
+                                    <MessageSquare className="w-3.5 h-3.5 shrink-0 mt-0.5 text-brand-goldDark" />
                                     <span className="break-words whitespace-pre-wrap">{rsvp.message}</span>
                                   </div>
                                 )}
                               </td>
-                              <td className="p-6 text-sm text-brand-muted whitespace-nowrap font-medium">
+                              <td className="p-3 sm:p-5 text-xs sm:text-sm text-brand-muted whitespace-nowrap font-medium">
                                 {new Date(rsvp.submittedAt).toLocaleDateString()}
                               </td>
-                              <td className="p-4 sm:p-6 text-right whitespace-nowrap">
+                              <td className="p-3 sm:p-5 text-right whitespace-nowrap">
                                 {(() => {
                                   const guestFullName = `${rsvp.firstName.trim()} ${rsvp.lastName.trim()}`.toLowerCase();
                                   const matchingCode = codes.find(c => c.is_used && c.used_by && c.used_by.trim().toLowerCase() === guestFullName);
@@ -1590,55 +1616,55 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                       <Download className="w-4 h-4" /> Export CSV
                     </button>
                   </div>
-                  <div className="overflow-x-auto min-h-[400px]" data-lenis-prevent="true">
+                  <div className="overflow-x-auto min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-brand-cream/30 text-xs uppercase tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
-                          <th className="p-6 font-semibold">Item & Amount</th>
-                          <th className="p-6 font-semibold">Giver Details</th>
-                          <th className="p-6 font-semibold">Note</th>
-                          <th className="p-6 font-semibold">Date</th>
-                          <th className="p-6 font-semibold text-right">Action</th>
+                        <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
+                          <th className="p-3 sm:p-5 font-semibold">Item & Amount</th>
+                          <th className="p-3 sm:p-5 font-semibold">Giver Details</th>
+                          <th className="p-3 sm:p-5 font-semibold">Note</th>
+                          <th className="p-3 sm:p-5 font-semibold">Date</th>
+                          <th className="p-3 sm:p-5 font-semibold text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="text-sm font-sans text-brand-espresso">
+                      <tbody className="text-xs sm:text-sm font-sans text-brand-espresso">
                         {pledges.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="p-12 text-center text-brand-muted text-base">
+                            <td colSpan={5} className="p-8 sm:p-12 text-center text-brand-muted text-sm sm:text-base">
                               No gift payments recorded yet.
                             </td>
                           </tr>
                         ) : (
                           pledges.map((p) => (
                             <tr key={p.id} className="border-b border-brand-sand/30 hover:bg-brand-cream/20 transition-colors">
-                              <td className="p-6">
-                                <p className="font-sans font-semibold text-base mb-1">{p.itemName}</p>
+                              <td className="p-3 sm:p-5">
+                                <p className="font-sans font-semibold text-sm sm:text-base mb-1">{p.itemName}</p>
                                 <p className="font-sans font-bold text-emerald-700">
                                   {(p.amount).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 })}
                                 </p>
                               </td>
-                              <td className="p-6">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <p className="font-semibold whitespace-nowrap text-base">{p.giverName}</p>
+                              <td className="p-3 sm:p-5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="font-semibold whitespace-nowrap text-sm sm:text-base">{p.giverName}</p>
                                   {p.giverRelation && (
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-gold/15 text-brand-goldDark">
+                                    <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-brand-gold/15 text-brand-goldDark">
                                       {p.giverRelation}
                                     </span>
                                   )}
                                 </div>
-                                {p.giverEmail && <p className="text-sm text-brand-muted mt-1 font-medium">{p.giverEmail}</p>}
+                                {p.giverEmail && <p className="text-xs sm:text-sm text-brand-muted mt-1 font-medium">{p.giverEmail}</p>}
                               </td>
-                              <td className="p-6 min-w-[250px]">
+                              <td className="p-3 sm:p-5 min-w-[200px] sm:min-w-[250px]">
                                 {p.giverNote ? (
-                                  <div className="text-sm italic bg-brand-ivory p-3 rounded-xl">
+                                  <div className="text-xs sm:text-sm italic bg-brand-ivory p-2.5 sm:p-3 rounded-xl">
                                     {p.giverNote}
                                   </div>
                                 ) : <span className="text-brand-muted/50">-</span>}
                               </td>
-                              <td className="p-6 text-sm text-brand-muted whitespace-nowrap font-medium">
+                              <td className="p-3 sm:p-5 text-xs sm:text-sm text-brand-muted whitespace-nowrap font-medium">
                                 {new Date(p.pledgedAt).toLocaleDateString()}
                               </td>
-                              <td className="p-6 text-right">
+                              <td className="p-3 sm:p-5 text-right">
                                 <button
                                   onClick={() => handleDeletePledge(p.id)}
                                   className="p-2.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
@@ -1864,11 +1890,11 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                     )}
                   </div>
 
-                  <div className="overflow-x-auto min-h-[400px]" data-lenis-prevent="true">
+                  <div className="overflow-x-auto min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-brand-cream/30 text-xs uppercase tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
-                          <th className="p-6 w-12 text-center">
+                        <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
+                          <th className="p-3 sm:p-5 w-12 text-center">
                             <input
                               type="checkbox"
                               checked={codes.filter(c => !c.is_used).length > 0 && selectedCodes.size === codes.filter(c => !c.is_used).length}
@@ -1876,26 +1902,26 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                               className="w-4 h-4 rounded text-brand-gold cursor-pointer"
                             />
                           </th>
-                          <th className="p-6 font-semibold w-16 text-center text-brand-muted">#</th>
-                          <th className="p-6 font-semibold">Code</th>
-                          <th className="p-6 font-semibold">Status</th>
-                          <th className="p-6 font-semibold">Sent To (Guest)</th>
-                          <th className="p-6 font-semibold">Used By (RSVP)</th>
-                          <th className="p-6 font-semibold">Created</th>
-                          <th className="p-6 font-semibold text-right">Action</th>
+                          <th className="p-3 sm:p-5 font-semibold w-12 sm:w-16 text-center text-brand-muted">#</th>
+                          <th className="p-3 sm:p-5 font-semibold">Code</th>
+                          <th className="p-3 sm:p-5 font-semibold">Status</th>
+                          <th className="p-3 sm:p-5 font-semibold">Sent To (Guest)</th>
+                          <th className="p-3 sm:p-5 font-semibold">Used By (RSVP)</th>
+                          <th className="p-3 sm:p-5 font-semibold">Created</th>
+                          <th className="p-3 sm:p-5 font-semibold text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="text-sm font-sans text-brand-espresso">
+                      <tbody className="text-xs sm:text-sm font-sans text-brand-espresso">
                         {filteredCodes.length === 0 ? (
                           <tr>
-                            <td colSpan={8} className="p-12 text-center text-brand-muted text-base">
+                            <td colSpan={8} className="p-8 sm:p-12 text-center text-brand-muted text-sm sm:text-base">
                               No invite codes found for this filter.
                             </td>
                           </tr>
                         ) : (
                           filteredCodes.map((c, index) => (
                             <tr key={c.id} className="border-b border-brand-sand/30 hover:bg-brand-cream/20 transition-colors">
-                              <td className="p-6 text-center">
+                              <td className="p-3 sm:p-5 text-center">
                                 <input
                                   type="checkbox"
                                   disabled={c.is_used}
@@ -1905,26 +1931,26 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                   title={c.is_used ? "Used codes cannot be deleted" : "Select code"}
                                 />
                               </td>
-                              <td className="p-6 text-center text-brand-muted/70 font-mono text-xs">
+                              <td className="p-3 sm:p-5 text-center text-brand-muted/70 font-mono text-xs">
                                 {index + 1}
                               </td>
-                              <td className="p-6">
-                                <div className="flex items-center gap-4">
-                                  <span className={`font-mono font-bold text-2xl tracking-[0.2em] ${c.is_used ? 'text-brand-muted/50' : 'text-brand-espresso'}`}>
+                              <td className="p-3 sm:p-5">
+                                <div className="flex items-center gap-3">
+                                  <span className={`font-mono font-bold text-lg sm:text-2xl tracking-[0.15em] sm:tracking-[0.2em] ${c.is_used ? 'text-brand-muted/50' : 'text-brand-espresso'}`}>
                                     {c.code}
                                   </span>
-                                  <div className="flex items-center gap-2 justify-end">
+                                  <div className="flex items-center gap-1.5 justify-end">
                                     <button
                                       onClick={() => handleShareCode(c.code)}
-                                      className="p-2 text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/50 rounded-xl transition-colors flex items-center gap-1.5"
+                                      className="p-1.5 sm:p-2 text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/50 rounded-xl transition-colors flex items-center gap-1.5"
                                       title="Share / Copy with Poster Card"
                                     >
-                                      {copiedCode === c.code ? <Check className="w-5 h-5 text-emerald-600" /> : <Share2 className="w-5 h-5 text-brand-goldDark" />}
+                                      {copiedCode === c.code ? <Check className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600" /> : <Share2 className="w-4 h-4 sm:w-5 sm:h-5 text-brand-goldDark" />}
                                     </button>
                                   </div>
                                 </div>
                               </td>
-                              <td className="p-4 sm:p-6">
+                              <td className="p-3 sm:p-5">
                                 {c.is_used ? (
                                   <span className="px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-brand-sand text-brand-muted whitespace-nowrap">
                                     Used
@@ -2470,21 +2496,21 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
 
                       {/* Reservations Table */}
                       <div className="bg-white rounded-3xl shadow-sm overflow-hidden">
-                        <div className="overflow-x-auto min-h-[400px]" data-lenis-prevent="true">
+                        <div className="overflow-x-auto min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
                           <table className="w-full text-left border-collapse">
                             <thead>
-                              <tr className="bg-brand-cream/30 text-xs uppercase tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
-                                <th className="p-6 font-semibold">Item Held</th>
-                                <th className="p-6 font-semibold">Reserved By</th>
-                                <th className="p-6 font-semibold">Status</th>
-                                <th className="p-6 font-semibold">Key Dates</th>
-                                <th className="p-6 font-semibold text-right">Action</th>
+                              <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
+                                <th className="p-3 sm:p-5 font-semibold">Item Held</th>
+                                <th className="p-3 sm:p-5 font-semibold">Reserved By</th>
+                                <th className="p-3 sm:p-5 font-semibold">Status</th>
+                                <th className="p-3 sm:p-5 font-semibold">Key Dates</th>
+                                <th className="p-3 sm:p-5 font-semibold text-right">Action</th>
                               </tr>
                             </thead>
-                            <tbody className="text-sm font-sans text-brand-espresso">
+                            <tbody className="text-xs sm:text-sm font-sans text-brand-espresso">
                               {displayedReservations.length === 0 ? (
                                 <tr>
-                                  <td colSpan={5} className="p-12 text-center text-brand-muted text-base">
+                                  <td colSpan={5} className="p-8 sm:p-12 text-center text-brand-muted text-sm sm:text-base">
                                     No item reservations match the selected filter.
                                   </td>
                                 </tr>
@@ -2494,11 +2520,11 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                   const isExpired = !fulfilled && r.expiresAt ? new Date(r.expiresAt).getTime() <= Date.now() : false;
                                   return (
                                     <tr key={r.id} className="border-b border-brand-sand/30 hover:bg-brand-cream/20 transition-colors">
-                                      <td className="p-6">
-                                        <p className="font-semibold text-base text-brand-espresso">{r.itemName}</p>
+                                      <td className="p-3 sm:p-5">
+                                        <p className="font-semibold text-sm sm:text-base text-brand-espresso">{r.itemName}</p>
                                         <p className="text-xs text-brand-muted font-mono mt-0.5">ID: {r.itemId}</p>
                                       </td>
-                                      <td className="p-6">
+                                      <td className="p-3 sm:p-5">
                                         <div className="flex items-center gap-2 flex-wrap">
                                           <p className="font-semibold text-base text-brand-espresso">{r.reservedByName || 'Guest'}</p>
                                           {r.relation && (
@@ -2519,7 +2545,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                           </div>
                                         )}
                                       </td>
-                                      <td className="p-6">
+                                      <td className="p-3 sm:p-5">
                                         {fulfilled ? (
                                           <span className="px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5 w-max">
                                             <Check className="w-3.5 h-3.5 text-emerald-700 stroke-[3]" />
@@ -2536,7 +2562,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                           </span>
                                         )}
                                       </td>
-                                      <td className="p-6 text-xs text-brand-muted font-sans space-y-1">
+                                      <td className="p-3 sm:p-5 text-xs text-brand-muted font-sans space-y-1">
                                         <p><strong className="text-brand-espresso">Reserved:</strong> {new Date(r.createdAt).toLocaleDateString()}</p>
                                         {fulfilled ? (
                                           <p className="text-emerald-700 font-semibold flex items-center gap-1">
@@ -2549,7 +2575,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                           </>
                                         )}
                                       </td>
-                                      <td className="p-6 text-right">
+                                      <td className="p-3 sm:p-5 text-right">
                                         <div className="flex justify-end items-center gap-2">
                                           {!fulfilled && (
                                             <>
@@ -3283,20 +3309,20 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                   </AnimatePresence>
 
                   {/* Admin Roster Table */}
-                  <div className="overflow-x-auto" data-lenis-prevent="true">
+                  <div className="overflow-x-auto touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-brand-cream/30 text-xs uppercase tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
-                          <th className="p-6 font-semibold w-16 text-center">#</th>
-                          <th className="p-6 font-semibold">Admin / Creator</th>
-                          <th className="p-6 font-semibold">Access Point</th>
-                          <th className="p-6 font-semibold">Invite / Couple Cap</th>
-                          <th className="p-6 font-semibold">4-Digit PIN</th>
-                          <th className="p-6 font-semibold">Created</th>
-                          <th className="p-6 font-semibold text-right">Actions</th>
+                        <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
+                          <th className="p-3 sm:p-5 font-semibold w-12 sm:w-16 text-center">#</th>
+                          <th className="p-3 sm:p-5 font-semibold">Admin / Creator</th>
+                          <th className="p-3 sm:p-5 font-semibold">Access Point</th>
+                          <th className="p-3 sm:p-5 font-semibold">Invite / Couple Cap</th>
+                          <th className="p-3 sm:p-5 font-semibold">4-Digit PIN</th>
+                          <th className="p-3 sm:p-5 font-semibold">Created</th>
+                          <th className="p-3 sm:p-5 font-semibold text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="text-sm font-sans text-brand-espresso">
+                      <tbody className="text-xs sm:text-sm font-sans text-brand-espresso">
                         {wedding.admin.roles.map((adminRole, idx) => {
                           const isPermanent = wedding.id === 'busonma-bunigom'
                             ? (adminRole.role === 'busonma' || adminRole.role === 'bunigom')
@@ -3307,44 +3333,44 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
 
                           return (
                             <tr key={adminRole.role} className="border-b border-brand-sand/30 hover:bg-brand-cream/20 transition-colors">
-                              <td className="p-6 text-center text-brand-muted font-mono text-xs">
+                              <td className="p-3 sm:p-5 text-center text-brand-muted font-mono text-xs">
                                 {idx + 1}
                               </td>
-                              <td className="p-6">
+                              <td className="p-3 sm:p-5">
                                 <div className="flex flex-col">
-                                  <span className="font-semibold text-base text-brand-espresso flex items-center gap-2">
+                                  <span className="font-semibold text-sm sm:text-base text-brand-espresso flex items-center gap-1.5 sm:gap-2">
                                     {adminRole.label}
                                     {isPermanent && (
-                                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold tracking-wider uppercase border border-amber-300">
+                                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] sm:text-[10px] font-bold tracking-wider uppercase border border-amber-300">
                                         Creator
                                       </span>
                                     )}
                                   </span>
-                                  <span className="text-xs text-brand-muted font-mono mt-0.5">
+                                  <span className="text-[11px] sm:text-xs text-brand-muted font-mono mt-0.5">
                                     Role ID: {adminRole.role}
                                   </span>
                                 </div>
                               </td>
-                              <td className="p-6">
+                              <td className="p-3 sm:p-5">
                                 <div className="flex flex-col items-start gap-1">
                                   {roleAccess === 'super' && (
-                                    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300/60 inline-flex items-center gap-1.5">
+                                    <span className="px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300/60 inline-flex items-center gap-1.5">
                                       <ShieldCheck className="w-3.5 h-3.5 text-amber-700" /> Super Admin
                                     </span>
                                   )}
                                   {roleAccess === 'family' && (
-                                    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300/60 inline-flex items-center gap-1.5">
+                                    <span className="px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300/60 inline-flex items-center gap-1.5">
                                       <Users className="w-3.5 h-3.5 text-emerald-700" /> Family Admin
                                     </span>
                                   )}
                                   {roleAccess === 'coordinator' && (
-                                    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-900 border border-indigo-300/60 inline-flex items-center gap-1.5">
+                                    <span className="px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-900 border border-indigo-300/60 inline-flex items-center gap-1.5">
                                       <Clock className="w-3.5 h-3.5 text-indigo-700" /> Event Coordinator
                                     </span>
                                   )}
                                 </div>
                               </td>
-                              <td className="p-6">
+                              <td className="p-3 sm:p-5">
                                 {roleAccess === 'super' && (
                                   <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1.5">
                                     <ShieldCheck className="w-3.5 h-3.5 text-amber-600" /> ∞ Unlimited
@@ -3405,14 +3431,14 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                   )
                                 )}
                               </td>
-                              <td className="p-6">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-mono text-sm tracking-widest bg-brand-cream/60 px-2.5 py-1 rounded-lg border border-brand-sand/40">
+                              <td className="p-3 sm:p-5">
+                                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                                  <span className="font-mono text-xs sm:text-sm tracking-widest bg-brand-cream/60 px-2 sm:px-2.5 py-1 rounded-lg border border-brand-sand/40">
                                     {isRevealed ? activePin : '••••'}
                                   </span>
                                   <button
                                     onClick={() => toggleRevealPin(adminRole.role)}
-                                    className="p-1.5 text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/30 rounded-lg transition-colors cursor-pointer"
+                                    className="p-1 sm:p-1.5 text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/30 rounded-lg transition-colors cursor-pointer"
                                     title={isRevealed ? 'Hide PIN' : 'Reveal PIN'}
                                   >
                                     {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5 text-brand-goldDark" />}
@@ -3420,7 +3446,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                   {isSuperAdmin && (
                                     <button
                                       onClick={() => handleOpenChangePinModal(adminRole)}
-                                      className="px-2.5 py-1 rounded-lg bg-brand-sand/40 hover:bg-brand-gold/20 text-brand-espresso hover:text-brand-goldDark text-xs font-semibold flex items-center gap-1 transition-all border border-brand-sand/60 cursor-pointer shadow-2xs"
+                                      className="px-2 sm:px-2.5 py-1 rounded-lg bg-brand-sand/40 hover:bg-brand-gold/20 text-brand-espresso hover:text-brand-goldDark text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition-all border border-brand-sand/60 cursor-pointer shadow-2xs"
                                       title={'Change PIN for ' + adminRole.label}
                                     >
                                       <KeyRound className="w-3 h-3 text-brand-goldDark" />
@@ -3429,10 +3455,10 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                   )}
                                 </div>
                               </td>
-                              <td className="p-6 text-xs text-brand-muted">
+                              <td className="p-3 sm:p-5 text-xs text-brand-muted whitespace-nowrap">
                                 {adminRole.createdAt ? new Date(adminRole.createdAt).toLocaleDateString() : 'Initial Setup'}
                               </td>
-                              <td className="p-6 text-right">
+                              <td className="p-3 sm:p-5 text-right whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-2">
                                   {isSuperAdmin && (
                                     <button

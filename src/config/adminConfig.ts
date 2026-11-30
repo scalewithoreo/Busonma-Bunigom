@@ -26,23 +26,32 @@ export async function hashPin(pin: string, salt: string = PIN_SALT): Promise<str
 
 // Get the current active PIN for a role (custom stored PIN or default)
 export function getStoredPin(role: AdminRole, defaultPin?: string): string {
-  const stored = localStorage.getItem(`custom_pin_${role}`);
+  const roleKey = String(role || '').trim();
+  const lowerKey = roleKey.toLowerCase();
+  const stored = localStorage.getItem(`custom_pin_${roleKey}`)
+    || localStorage.getItem(`custom_pin_${lowerKey}`);
   if (stored && stored.length === 4) return stored;
   if (defaultPin) return defaultPin;
-  const found = INITIAL_ADMIN_ROLES.find(r => r.role === role);
+  const found = INITIAL_ADMIN_ROLES.find(r => r.role.toLowerCase() === lowerKey);
   return found ? found.defaultPin : '1111';
 }
 
 // Change PIN for a role
 export function saveCustomPin(role: AdminRole, newPin: string): boolean {
   if (!/^\d{4}$/.test(newPin)) return false;
-  localStorage.setItem(`custom_pin_${role}`, newPin);
+  const roleKey = String(role || '').trim();
+  const lowerKey = roleKey.toLowerCase();
+  localStorage.setItem(`custom_pin_${roleKey}`, newPin);
+  localStorage.setItem(`custom_pin_${lowerKey}`, newPin);
   return true;
 }
 
 // Reset PIN for a role back to default
 export function resetRolePinToDefault(role: AdminRole): void {
-  localStorage.removeItem(`custom_pin_${role}`);
+  const roleKey = String(role || '').trim();
+  const lowerKey = roleKey.toLowerCase();
+  localStorage.removeItem(`custom_pin_${roleKey}`);
+  localStorage.removeItem(`custom_pin_${lowerKey}`);
 }
 
 // Verify entered 4-digit PIN against active roles

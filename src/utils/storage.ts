@@ -1883,13 +1883,17 @@ export async function toggleRsvpCheckIn(rsvpId: string, isCheckedIn: boolean): P
 export async function saveAdminPin(role: string, newPin: string, coupleId: string = 'miracle-malvin'): Promise<boolean> {
   if (!/^\d{4}$/.test(newPin.trim())) return false;
   const pin = newPin.trim();
-  localStorage.setItem(`custom_pin_${role}`, pin);
+  const rawRole = String(role || '').trim();
+  const lowerRole = rawRole.toLowerCase();
+
+  localStorage.setItem(`custom_pin_${rawRole}`, pin);
+  localStorage.setItem(`custom_pin_${lowerRole}`, pin);
 
   // Update in local custom roles if it exists
   const dbKey = `${MM_DB_ADMIN_ROLES}_${coupleId}`;
   const localRoles = getLocalDb<AdminRoleConfig[]>(dbKey, []);
-  if (localRoles.some(r => r.role === role)) {
-    const updatedRoles = localRoles.map(r => r.role === role ? { ...r, defaultPin: pin } : r);
+  if (localRoles.some(r => r.role.toLowerCase() === lowerRole)) {
+    const updatedRoles = localRoles.map(r => r.role.toLowerCase() === lowerRole ? { ...r, defaultPin: pin } : r);
     setLocalDb(dbKey, updatedRoles);
   }
 
@@ -1908,13 +1912,13 @@ export async function saveAdminPin(role: string, newPin: string, coupleId: strin
 
         await client.execute({
           sql: `INSERT OR REPLACE INTO admin_pin_overrides (role, pin, couple_id, updated_at) VALUES (?, ?, ?, datetime('now'))`,
-          args: [role, pin, coupleId]
+          args: [lowerRole, pin, coupleId]
         });
 
         try {
           await client.execute({
-            sql: `UPDATE custom_admin_roles SET pin = ? WHERE role = ?`,
-            args: [pin, role]
+            sql: `UPDATE custom_admin_roles SET pin = ? WHERE LOWER(role) = ?`,
+            args: [pin, lowerRole]
           });
         } catch {}
       }
@@ -1947,10 +1951,11 @@ export async function syncAdminPinsFromCloud(coupleId: string = 'miracle-malvin'
 
       if (res.rows && res.rows.length > 0) {
         res.rows.forEach(row => {
-          const r = String(row.role);
-          const p = String(row.pin);
+          const r = String(row.role).trim();
+          const p = String(row.pin).trim();
           if (/^\d{4}$/.test(p)) {
             localStorage.setItem(`custom_pin_${r}`, p);
+            localStorage.setItem(`custom_pin_${r.toLowerCase()}`, p);
           }
         });
       }
