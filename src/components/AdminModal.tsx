@@ -16,6 +16,7 @@ import { INITIAL_WISHLIST_ITEMS } from '../data/wishlistData';
 import { useWedding } from '../context/WeddingContext';
 import type { AdminRole } from '../config/adminConfig';
 import { getStoredPin, saveCustomPin, hashPin } from '../config/adminConfig';
+import { isTursoConfigured } from '../utils/turso';
 import { AdminRoleConfig } from '../types/wedding';
 
 interface AdminDashboardProps {
@@ -207,6 +208,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
 
     try {
       await addCustomRole(roleConfig);
+      await saveAdminPin(roleSlug, newAdminPin.trim(), wedding.id);
       saveCustomPin(roleSlug, newAdminPin.trim());
       setNewAdminName('');
       setNewAdminPin('');
@@ -1156,6 +1158,16 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
           </button>
         </div>
       </div>
+
+      {/* Cloud Database Warning Banner (only shown if Turso env vars are missing on this deployment) */}
+      {!isTursoConfigured() && (
+        <div className="bg-amber-50 border-b border-amber-300 px-4 sm:px-12 py-2.5 flex items-center gap-2.5 text-amber-900 text-xs font-sans shrink-0">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            <strong>Local-Only Mode:</strong> Cloud database (<code className="font-mono">VITE_TURSO_DATABASE_URL</code>) is not configured on this deployment. Changes will not sync across devices until added in Vercel Environment Variables and redeployed.
+          </span>
+        </div>
+      )}
 
       {/* Navigation Tabs — 2-Column Grid on Mobile, Horizontal Bar on Desktop */}
       <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 px-3.5 sm:px-12 py-3 sm:pt-6 sm:pb-0 shrink-0 sm:overflow-x-auto no-scrollbar bg-brand-ivory z-10 border-b border-brand-sand/50" data-lenis-prevent="true">

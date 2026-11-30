@@ -12,7 +12,7 @@ import {
   resetRolePinToDefault, 
   MASTER_EMERGENCY_PIN 
 } from '../config/adminConfig';
-import { saveAdminPin, syncAdminPinsFromCloud } from '../utils/storage';
+import { saveAdminPin, syncAdminPinsFromCloud, getStoredCustomAdminRoles } from '../utils/storage';
 import { useWedding } from '../context/WeddingContext';
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -107,8 +107,24 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
       return;
     }
 
-    // Secure verification
-    const verification = verifyEnteredPin(pin, wedding.admin.roles, wedding.admin.emergencyPin);
+    // Secure verification — always sync latest PINs & custom roles from cloud first if local check fails
+    let verification = verifyEnteredPin(pin, wedding.admin.roles, wedding.admin.emergencyPin);
+
+    if (!verification.success) {
+      try {
+        await syncAdminPinsFromCloud(wedding.id);
+        const cloudCustomRoles = await getStoredCustomAdminRoles(wedding.id);
+        const mergedRoles = [...wedding.admin.roles];
+        cloudCustomRoles.forEach(cr => {
+          if (!mergedRoles.some(r => r.role.toLowerCase() === cr.role.toLowerCase())) {
+            mergedRoles.push(cr);
+          }
+        });
+        verification = verifyEnteredPin(pin, mergedRoles, wedding.admin.emergencyPin);
+      } catch (err) {
+        console.warn('Cloud PIN verification fallback failed:', err);
+      }
+    }
 
     if (verification.success && verification.role) {
       resetFailedAttempts();

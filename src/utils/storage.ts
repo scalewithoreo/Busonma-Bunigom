@@ -1732,30 +1732,23 @@ export async function getStoredCustomAdminRoles(coupleId: string = 'miracle-malv
           args: [coupleId]
         });
 
-        if (res.rows && res.rows.length > 0) {
-          const cloudRoles: AdminRoleConfig[] = res.rows
-            .filter(row => !STALE_HARDCODED_ROLES.includes(String(row.role)))
-            .map(row => ({
-              role: String(row.role),
-              label: String(row.label),
-              defaultPin: String(row.pin),
-              isMaster: Boolean(row.is_master),
-              accessPoint: (String(row.access_point || 'family')) as 'super' | 'family' | 'coordinator',
-              codeLimit: row.code_limit ? Number(row.code_limit) : undefined,
-              relationFilter: row.relation_filter ? String(row.relation_filter) : undefined,
-              createdAt: String(row.created_at || '')
-            }));
+        // Cloud is authoritative when reachable (prevents deleted admins from lingering in localStorage)
+        const cloudRoles: AdminRoleConfig[] = (res.rows || [])
+          .filter(row => !STALE_HARDCODED_ROLES.includes(String(row.role)))
+          .map(row => ({
+            role: String(row.role),
+            label: String(row.label),
+            defaultPin: String(row.pin),
+            isMaster: Boolean(row.is_master),
+            accessPoint: (String(row.access_point || 'family')) as 'super' | 'family' | 'coordinator',
+            codeLimit: row.code_limit ? Number(row.code_limit) : undefined,
+            relationFilter: row.relation_filter ? String(row.relation_filter) : undefined,
+            createdAt: String(row.created_at || '')
+          }));
 
-          const merged = [...cloudRoles];
-          local.forEach(l => {
-            if (!merged.some(m => m.role === l.role)) {
-              merged.push(l);
-            }
-          });
-          setLocalDb(dbKey, merged);
-          await syncAdminPinsFromCloud(coupleId);
-          return merged;
-        }
+        setLocalDb(dbKey, cloudRoles);
+        await syncAdminPinsFromCloud(coupleId);
+        return cloudRoles;
       }
     } catch (err) {
       console.warn('Failed to fetch custom admin roles from Turso:', err);
@@ -1819,18 +1812,30 @@ export async function saveCustomAdminRole(roleConfig: AdminRoleConfig, coupleId:
 
 export async function deleteCustomAdminRole(roleId: string, coupleId: string = 'miracle-malvin'): Promise<void> {
   const dbKey = `${MM_DB_ADMIN_ROLES}_${coupleId}`;
+  const lowerId = roleId.toLowerCase();
   const current = getLocalDb<AdminRoleConfig[]>(dbKey, []);
-  const updated = current.filter(r => r.role !== roleId);
+  const updated = current.filter(r => r.role.toLowerCase() !== lowerId);
   setLocalDb(dbKey, updated);
+
+  try {
+    localStorage.removeItem(`custom_pin_${roleId}`);
+    localStorage.removeItem(`custom_pin_${lowerId}`);
+  } catch {}
 
   if (isTursoConfigured()) {
     try {
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: 'DELETE FROM custom_admin_roles WHERE role = ?',
-          args: [roleId]
+          sql: 'DELETE FROM custom_admin_roles WHERE LOWER(role) = ?',
+          args: [lowerId]
         });
+        try {
+          await client.execute({
+            sql: 'DELETE FROM admin_pin_overrides WHERE LOWER(role) = ?',
+            args: [lowerId]
+          });
+        } catch {}
       }
     } catch (err) {
       console.warn('Failed to delete custom admin role from Turso:', err);
