@@ -1477,6 +1477,8 @@ export interface InvitationPostersConfig {
   familyVipMessage?: string;
   generalMessageUpdatedAt?: string;
   familyVipMessageUpdatedAt?: string;
+  includeGeneralPoster?: boolean;
+  includeFamilyVipPoster?: boolean;
 }
 
 export function formatInviteMessage(
@@ -1541,7 +1543,9 @@ export const DEFAULT_POSTERS: InvitationPostersConfig = {
   generalMessage: DEFAULT_INVITATION_MESSAGES.general,
   familyVipMessage: DEFAULT_INVITATION_MESSAGES.familyVip,
   generalMessageUpdatedAt: 'Default Template',
-  familyVipMessageUpdatedAt: 'Default Template'
+  familyVipMessageUpdatedAt: 'Default Template',
+  includeGeneralPoster: true,
+  includeFamilyVipPoster: true
 };
 
 export function getLocalInvitationPosters(): InvitationPostersConfig {
@@ -1562,7 +1566,9 @@ export function getLocalInvitationPosters(): InvitationPostersConfig {
       generalMessage: parsed.generalMessage || DEFAULT_POSTERS.generalMessage,
       familyVipMessage: parsed.familyVipMessage || DEFAULT_POSTERS.familyVipMessage,
       generalMessageUpdatedAt: parsed.generalMessageUpdatedAt || DEFAULT_POSTERS.generalMessageUpdatedAt,
-      familyVipMessageUpdatedAt: parsed.familyVipMessageUpdatedAt || DEFAULT_POSTERS.familyVipMessageUpdatedAt
+      familyVipMessageUpdatedAt: parsed.familyVipMessageUpdatedAt || DEFAULT_POSTERS.familyVipMessageUpdatedAt,
+      includeGeneralPoster: parsed.includeGeneralPoster !== false,
+      includeFamilyVipPoster: parsed.includeFamilyVipPoster !== false
     };
   } catch {
     return DEFAULT_POSTERS;
@@ -1593,7 +1599,9 @@ export async function getStoredInvitationPosters(): Promise<InvitationPostersCon
             generalMessage: parsed.generalMessage || DEFAULT_POSTERS.generalMessage,
             familyVipMessage: parsed.familyVipMessage || DEFAULT_POSTERS.familyVipMessage,
             generalMessageUpdatedAt: parsed.generalMessageUpdatedAt || DEFAULT_POSTERS.generalMessageUpdatedAt,
-            familyVipMessageUpdatedAt: parsed.familyVipMessageUpdatedAt || DEFAULT_POSTERS.familyVipMessageUpdatedAt
+            familyVipMessageUpdatedAt: parsed.familyVipMessageUpdatedAt || DEFAULT_POSTERS.familyVipMessageUpdatedAt,
+            includeGeneralPoster: parsed.includeGeneralPoster !== false,
+            includeFamilyVipPoster: parsed.includeFamilyVipPoster !== false
           };
           try {
             localStorage.setItem(INVITATION_POSTERS_KEY, JSON.stringify(config));

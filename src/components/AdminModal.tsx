@@ -44,6 +44,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
   const [previewPosterUrl, setPreviewPosterUrl] = useState<string | null>(null);
   const [sharingCode, setSharingCode] = useState<string | null>(null);
   const [sharingRecipientName, setSharingRecipientName] = useState<string>('');
+  const [shareIncludePicture, setShareIncludePicture] = useState<boolean>(true);
   const [editingRecipientCodeId, setEditingRecipientCodeId] = useState<string | null>(null);
   const [editingRecipientValue, setEditingRecipientValue] = useState<string>('');
   const [codeSearchQuery, setCodeSearchQuery] = useState<string>('');
@@ -551,7 +552,32 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
   const handleShareCode = (code: string) => {
     const target = codes.find(c => c.code === code);
     setSharingRecipientName(target?.assigned_to || '');
+    const defaultInclude = invitationPosters.includeGeneralPoster !== false || invitationPosters.includeFamilyVipPoster !== false;
+    setShareIncludePicture(defaultInclude);
     setSharingCode(code);
+  };
+
+  const handleToggleIncludePoster = async (tier: 'general' | 'familyVip') => {
+    const current = tier === 'familyVip'
+      ? invitationPosters.includeFamilyVipPoster !== false
+      : invitationPosters.includeGeneralPoster !== false;
+    const nextVal = !current;
+    const updated: InvitationPostersConfig = {
+      ...invitationPosters,
+      ...(tier === 'familyVip' ? { includeFamilyVipPoster: nextVal } : { includeGeneralPoster: nextVal })
+    };
+    setInvitationPosters(updated);
+    try {
+      await saveStoredInvitationPosters(updated);
+      onNotify(
+        nextVal ? 'Invitation Picture Enabled' : 'Invitation Picture Disabled',
+        nextVal
+          ? `${tier === 'familyVip' ? 'VIP' : 'General'} invitations will include the poster picture.`
+          : `${tier === 'familyVip' ? 'VIP' : 'General'} invitations will be sent as text + link only (no picture).`
+      );
+    } catch {
+      onNotify('Warning', 'Saved locally, but could not sync setting to cloud.');
+    }
   };
 
   const handleSaveRecipientOnly = async (codeId: string, recipientName: string) => {
@@ -570,7 +596,10 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
     const targetCode = codes.find(c => c.code === code);
     const creatorRole = targetCode?.created_by || role || '';
     const text = getInviteMessage(code, creatorRole, tier);
-    const posterUrl = tier === 'familyVip' ? invitationPosters.familyVipUrl : invitationPosters.generalUrl;
+    const shouldAttachPoster = shareIncludePicture;
+    const posterUrl = shouldAttachPoster
+      ? (tier === 'familyVip' ? invitationPosters.familyVipUrl : invitationPosters.generalUrl)
+      : '';
 
     const markShared = async () => {
       setCopiedCode(code);
@@ -2099,246 +2128,6 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                   </button>
                 </div>
 
-                {/* Wishlist Add / Edit Modal Popup */}
-                <AnimatePresence>
-                  {isAddingItem && (
-                    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-                      <div 
-                        className="fixed inset-0"
-                        onClick={() => {
-                          if (!isSubmittingItem) {
-                            setIsAddingItem(false);
-                            setEditingItemId(null);
-                          }
-                        }}
-                      />
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                        transition={{ duration: 0.2 }}
-                        className="relative z-10 bg-white rounded-3xl shadow-2xl border border-brand-sand/60 w-full max-w-xl max-h-[92vh] overflow-y-auto p-6 sm:p-8"
-                        data-lenis-prevent="true"
-                      >
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between border-b border-brand-sand/30 pb-5 mb-6">
-                          <div className="flex items-center gap-3.5">
-                            <div className="w-11 h-11 rounded-2xl bg-[#B91C1C]/10 flex items-center justify-center text-[#B91C1C]">
-                              <Gift className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <h3 className="font-serif text-2xl text-brand-espresso">
-                                {editingItemId ? 'Edit Registry Item' : 'Add New Registry Item'}
-                              </h3>
-                              <p className="text-xs text-brand-muted font-sans mt-0.5">
-                                Upload a photo, set price, and describe what you want.
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsAddingItem(false);
-                              setEditingItemId(null);
-                            }}
-                            className="p-2 text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/30 rounded-full transition-colors cursor-pointer"
-                          >
-                            <X className="w-5 h-5" />
-                          </button>
-                        </div>
-
-                        {/* Modal Form */}
-                        <form onSubmit={handleAddWishlistItem} className="space-y-5">
-                          {/* Photo Upload Area */}
-                          <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-2">
-                              Item Photo <span className="text-red-500">*</span>
-                            </label>
-                            
-                            <input 
-                              type="file" 
-                              ref={fileInputRef} 
-                              onChange={handleImageFileChange} 
-                              accept="image/*" 
-                              className="hidden" 
-                            />
-
-                            {newItemImage ? (
-                              <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-brand-cream/40 border border-brand-sand/60">
-                                <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl overflow-hidden border border-brand-sand shadow-sm bg-white">
-                                  <img src={newItemImage} alt="Uploaded item preview" className="w-full h-full object-cover" />
-                                </div>
-                                <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-1.5 flex-1">
-                                  <p className="text-xs text-brand-espresso font-bold">Photo Selected</p>
-                                  <p className="text-[11px] text-brand-muted">This image will appear on the guest registry card.</p>
-                                  <div className="flex items-center gap-2 mt-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => fileInputRef.current?.click()}
-                                      className="px-3 py-1.5 rounded-lg bg-white border border-brand-sand text-[11px] font-bold uppercase tracking-wider text-brand-espresso hover:bg-brand-sand/30 transition-colors cursor-pointer"
-                                    >
-                                      Change Photo
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setNewItemImage('')}
-                                      className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold uppercase tracking-wider hover:bg-rose-100 transition-colors cursor-pointer"
-                                    >
-                                      Remove
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <div
-                                onClick={() => fileInputRef.current?.click()}
-                                className="flex flex-col items-center justify-center p-6 sm:p-7 rounded-2xl border-2 border-dashed border-brand-sand hover:border-[#B91C1C]/70 bg-brand-cream/30 hover:bg-brand-cream/60 transition-all cursor-pointer group text-center"
-                              >
-                                <div className="w-12 h-12 rounded-2xl bg-[#B91C1C]/10 flex items-center justify-center text-[#B91C1C] mb-2.5 group-hover:scale-110 transition-transform">
-                                  <Upload className="w-6 h-6" />
-                                </div>
-                                <p className="text-sm font-bold text-brand-espresso mb-0.5">
-                                  Click to upload photo from your device
-                                </p>
-                                <p className="text-xs text-brand-muted font-sans">
-                                  Supports PNG, JPG, JPEG, WEBP from your computer or phone
-                                </p>
-                              </div>
-                            )}
-
-                            {/* Optional URL Fallback */}
-                            <div className="mt-2 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setImageInputMode(imageInputMode === 'upload' ? 'url' : 'upload')}
-                                className="text-[11px] font-sans text-brand-goldDark hover:underline cursor-pointer"
-                              >
-                                {imageInputMode === 'upload' ? 'Or paste an image web URL' : 'Use device photo upload instead'}
-                              </button>
-                            </div>
-
-                            {imageInputMode === 'url' && (
-                              <div className="mt-2">
-                                <input
-                                  type="url"
-                                  value={newItemImage}
-                                  onChange={(e) => setNewItemImage(e.target.value)}
-                                  placeholder="https://example.com/product-image.jpg"
-                                  className="w-full p-3 rounded-xl border border-brand-sand bg-white text-xs font-sans focus:outline-none focus:border-brand-gold"
-                                />
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Item Name & Category */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                              <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
-                                Item Name <span className="text-red-500">*</span>
-                              </label>
-                              <input 
-                                required 
-                                value={newItemName} 
-                                onChange={(e) => setNewItemName(e.target.value)} 
-                                className="w-full p-3.5 rounded-xl border border-brand-sand bg-white text-sm focus:outline-none focus:border-brand-gold" 
-                                placeholder="e.g. Smart 4K Television" 
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
-                                Category <span className="text-red-500">*</span>
-                              </label>
-                              <select 
-                                value={newItemCategory} 
-                                onChange={(e) => setNewItemCategory(e.target.value as any)} 
-                                className="w-full p-3.5 rounded-xl border border-brand-sand bg-white text-sm focus:outline-none focus:border-brand-gold"
-                              >
-                                <option value="Living & Comfort">Living & Comfort</option>
-                                <option value="Kitchen & Dining">Kitchen & Dining</option>
-                                <option value="Home & Bedding">Home & Bedding</option>
-                                <option value="Milestone Gift">Milestone Gift</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          {/* Price & Quantity */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                              <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
-                                Price (NGN) <span className="text-red-500">*</span>
-                              </label>
-                              <div className="relative">
-                                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-brand-muted">₦</span>
-                                <input 
-                                  required 
-                                  type="text"
-                                  value={newItemPrice} 
-                                  onChange={(e) => {
-                                    const raw = e.target.value.replace(/\D/g, '');
-                                    setNewItemPrice(raw ? parseInt(raw, 10).toLocaleString('en-US') : '');
-                                  }} 
-                                  className="w-full pl-8 pr-3.5 py-3.5 rounded-xl border border-brand-sand bg-white text-sm font-semibold focus:outline-none focus:border-brand-gold" 
-                                  placeholder="e.g. 150,000" 
-                                />
-                              </div>
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
-                                Quantity Needed <span className="text-red-500">*</span>
-                              </label>
-                              <input 
-                                type="number" 
-                                min="1" 
-                                required 
-                                value={newItemQuantity} 
-                                onChange={(e) => setNewItemQuantity(e.target.value)} 
-                                className="w-full p-3.5 rounded-xl border border-brand-sand bg-white text-sm focus:outline-none focus:border-brand-gold" 
-                              />
-                            </div>
-                          </div>
-
-                          {/* Description */}
-                          <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
-                              Description / Note to Guests <span className="text-red-500">*</span>
-                            </label>
-                            <textarea 
-                              required 
-                              value={newItemDesc} 
-                              onChange={(e) => setNewItemDesc(e.target.value)} 
-                              className="w-full p-3.5 rounded-xl border border-brand-sand bg-white text-sm focus:outline-none focus:border-brand-gold resize-none" 
-                              rows={3} 
-                              placeholder="Add model, specifications, or a sweet note to guests..." 
-                            />
-                          </div>
-
-                          {/* Modal Footer Actions */}
-                          <div className="flex items-center justify-end gap-3 pt-4 border-t border-brand-sand/30">
-                            <button
-                              type="button"
-                              disabled={isSubmittingItem}
-                              onClick={() => {
-                                setIsAddingItem(false);
-                                setEditingItemId(null);
-                              }}
-                              className="px-6 py-3 rounded-xl border border-brand-sand text-brand-muted text-xs font-bold uppercase tracking-wider hover:bg-brand-sand/30 transition-colors cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                            <button 
-                              type="submit" 
-                              disabled={isSubmittingItem} 
-                              className="px-8 py-3 bg-[#B91C1C] hover:bg-red-800 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
-                            >
-                              {isSubmittingItem ? 'Saving...' : editingItemId ? 'Save Changes' : 'Add to Wishlist'}
-                            </button>
-                          </div>
-                        </form>
-                      </motion.div>
-                    </div>
-                  )}
-                </AnimatePresence>
-
                 {/* Wishlist Table */}
                 <div className="bg-white rounded-3xl shadow-sm overflow-hidden">
                   <div className="overflow-x-auto min-h-[400px]" data-lenis-prevent="true">
@@ -2648,7 +2437,39 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                         </span>
                       </div>
   
-                      <div className="p-5 sm:p-6 flex flex-col items-center flex-1 bg-brand-ivory/30">
+                      {/* Include Picture Toggle */}
+                      <div className="px-5 sm:px-6 py-3 bg-white border-b border-brand-sand/30 flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-sans font-bold text-brand-espresso">Include Invitation Picture</p>
+                          <p className="text-[11px] font-sans text-brand-muted">
+                            {invitationPosters.includeGeneralPoster !== false
+                              ? 'Poster image will be attached when sharing'
+                              : 'Disabled — only text & RSVP link will be sent'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={invitationPosters.includeGeneralPoster !== false}
+                          onClick={() => handleToggleIncludePoster('general')}
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
+                            invitationPosters.includeGeneralPoster !== false ? 'bg-emerald-600' : 'bg-brand-sand'
+                          }`}
+                        >
+                          <span
+                            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
+                              invitationPosters.includeGeneralPoster !== false ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      <div className={`p-5 sm:p-6 flex flex-col items-center flex-1 bg-brand-ivory/30 transition-opacity ${invitationPosters.includeGeneralPoster === false ? 'opacity-50' : ''}`}>
+                        {invitationPosters.includeGeneralPoster === false && (
+                          <div className="mb-3 px-3 py-1 rounded-full bg-brand-espresso text-brand-goldLight text-[10px] font-sans font-bold uppercase tracking-widest">
+                            Text Only Mode — Picture Excluded
+                          </div>
+                        )}
                         {invitationPosters.generalUrl ? (
                           <div className="w-full max-w-sm aspect-[4/5] rounded-2xl overflow-hidden bg-brand-sand/20 border-2 border-brand-sand/50 shadow-md relative group">
                             <img
@@ -2864,7 +2685,39 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                         </span>
                       </div>
   
-                      <div className="p-5 sm:p-6 flex flex-col items-center flex-1 bg-brand-ivory/30">
+                      {/* Include Picture Toggle */}
+                      <div className="px-5 sm:px-6 py-3 bg-white border-b border-brand-sand/30 flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-sans font-bold text-brand-espresso">Include Invitation Picture</p>
+                          <p className="text-[11px] font-sans text-brand-muted">
+                            {invitationPosters.includeFamilyVipPoster !== false
+                              ? 'VIP poster image will be attached when sharing'
+                              : 'Disabled — only text & RSVP link will be sent'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={invitationPosters.includeFamilyVipPoster !== false}
+                          onClick={() => handleToggleIncludePoster('familyVip')}
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
+                            invitationPosters.includeFamilyVipPoster !== false ? 'bg-brand-goldDark' : 'bg-brand-sand'
+                          }`}
+                        >
+                          <span
+                            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
+                              invitationPosters.includeFamilyVipPoster !== false ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      <div className={`p-5 sm:p-6 flex flex-col items-center flex-1 bg-brand-ivory/30 transition-opacity ${invitationPosters.includeFamilyVipPoster === false ? 'opacity-50' : ''}`}>
+                        {invitationPosters.includeFamilyVipPoster === false && (
+                          <div className="mb-3 px-3 py-1 rounded-full bg-brand-espresso text-brand-goldLight text-[10px] font-sans font-bold uppercase tracking-widest">
+                            Text Only Mode — Picture Excluded
+                          </div>
+                        )}
                         {invitationPosters.familyVipUrl ? (
                           <div className="w-full max-w-sm aspect-[4/5] rounded-2xl overflow-hidden bg-brand-sand/20 border-2 border-brand-gold/40 shadow-md relative group">
                             <img
@@ -3121,177 +2974,6 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                     </button>
                   </div>
 
-                  {/* Create New Admin Modal Popup */}
-                  <AnimatePresence>
-                    {adminFormOpen && (
-                      <div
-                        className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-brand-espresso/70 backdrop-blur-sm"
-                        onClick={() => setAdminFormOpen(false)}
-                        data-lenis-prevent="true"
-                      >
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                          animate={{ opacity: 1, scale: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                          onClick={(e) => e.stopPropagation()}
-                          className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-brand-sand/50 relative overflow-hidden flex flex-col max-h-[92vh]"
-                        >
-                          {/* Modal Header */}
-                          <div className="flex items-center justify-between border-b border-brand-sand/30 pb-4 mb-5">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-2xl bg-brand-gold/15 text-brand-goldDark flex items-center justify-center shrink-0">
-                                <UserPlus className="w-5 h-5" />
-                              </div>
-                              <div>
-                                <h4 className="font-serif text-xl sm:text-2xl text-brand-espresso">Create New Admin</h4>
-                                <p className="text-xs text-brand-muted font-sans mt-0.5">
-                                  Set credentials, access point, and invite quotas
-                                </p>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setAdminFormOpen(false)}
-                              className="p-2 text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/30 rounded-xl transition-colors cursor-pointer"
-                            >
-                              <X className="w-5 h-5" />
-                            </button>
-                          </div>
-
-                          {/* Modal Form Scrollable Body */}
-                          <form onSubmit={handleCreateAdmin} className="space-y-4 overflow-y-auto pr-1">
-                            {adminFormError && (
-                              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-medium">
-                                {adminFormError}
-                              </div>
-                            )}
-
-                            {/* Admin Name */}
-                            <div>
-                              <label className="block text-xs font-bold uppercase tracking-wider text-brand-muted mb-2 font-sans">
-                                Admin Name / Title *
-                              </label>
-                              <input
-                                type="text"
-                                placeholder="e.g. Groom's Family, Auntie Helen, Lead Coordinator"
-                                value={newAdminName}
-                                onChange={(e) => setNewAdminName(e.target.value)}
-                                className="w-full px-4 py-2.5 bg-brand-cream/30 border border-brand-sand/60 rounded-xl text-sm font-sans text-brand-espresso placeholder:text-brand-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-gold/40"
-                                required
-                              />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              {/* Access Point Selection */}
-                              <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-brand-muted mb-2 font-sans">
-                                  Access Point *
-                                </label>
-                                <select
-                                  value={newAdminAccessPoint}
-                                  onChange={(e) => setNewAdminAccessPoint(e.target.value as any)}
-                                  className="w-full px-4 py-2.5 bg-brand-cream/30 border border-brand-sand/60 rounded-xl text-sm font-sans text-brand-espresso focus:outline-none focus:ring-2 focus:ring-brand-gold/40 cursor-pointer"
-                                >
-                                  <option value="family">Family Admin (Personal Guests & Codes)</option>
-                                  <option value="coordinator">Event Coordinator (Full Guest List Alone)</option>
-                                  <option value="super">Super Admin (Full Access to Everything)</option>
-                                </select>
-                              </div>
-
-                              {/* 4-Digit PIN */}
-                              <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-brand-muted mb-2 font-sans">
-                                  4-Digit PIN / Password *
-                                </label>
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  maxLength={4}
-                                  placeholder="e.g. 5555"
-                                  value={newAdminPin}
-                                  onChange={(e) => setNewAdminPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                                  className="w-full px-4 py-2.5 bg-brand-cream/30 border border-brand-sand/60 rounded-xl text-sm font-mono tracking-widest text-brand-espresso placeholder:text-brand-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-gold/40"
-                                  required
-                                />
-                                <p className="text-[11px] text-brand-muted mt-1 font-sans">
-                                  Must be exactly 4 digits.
-                                </p>
-                              </div>
-                            </div>
-
-                            {/* Capped Number of Couples / Codes (Family Admin Only) */}
-                            {newAdminAccessPoint === 'family' && (
-                              <motion.div
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: 'auto' }}
-                                exit={{ opacity: 0, height: 0 }}
-                                className="bg-emerald-50/80 border border-emerald-300/80 rounded-2xl p-4 space-y-2"
-                              >
-                                <div className="flex items-center justify-between">
-                                  <label className="block text-xs font-bold uppercase tracking-wider text-emerald-950 font-sans">
-                                    Invite Cap (Max Couples / Codes) *
-                                  </label>
-                                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900">
-                                    Cap Enforced
-                                  </span>
-                                </div>
-                                <input
-                                  type="number"
-                                  min="1"
-                                  max="500"
-                                  placeholder="e.g. 20, 50, 100"
-                                  value={newAdminCodeLimit}
-                                  onChange={(e) => setNewAdminCodeLimit(e.target.value)}
-                                  className="w-full px-4 py-2.5 bg-white border border-emerald-400/80 rounded-xl text-sm font-sans font-semibold text-brand-espresso focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-                                  required
-                                />
-                                <p className="text-[11px] text-emerald-900 font-sans leading-relaxed">
-                                  This family admin will be strictly capped to creating a maximum of <strong>{newAdminCodeLimit || '...'}</strong> invite codes / couples.
-                                </p>
-                              </motion.div>
-                            )}
-
-                            {/* Access Point Explanation Note */}
-                            <div className="p-3.5 bg-brand-ivory rounded-2xl border border-brand-sand/40 text-xs text-brand-espresso/80 font-sans leading-relaxed">
-                              <span className="font-bold text-brand-espresso">Access Point Details: </span>
-                              {newAdminAccessPoint === 'family' && (
-                                <span>
-                                  <strong>Family Admin:</strong> Restricts this user strictly to guests who RSVP'd using their assigned invite codes, and allows them to generate & share codes up to their assigned cap. All financial and registry details are hidden.
-                                </span>
-                              )}
-                              {newAdminAccessPoint === 'coordinator' && (
-                                <span>
-                                  <strong>Event Coordinator:</strong> Gives full visibility into the entire wedding guest list with real-time arrival check-in buttons and Excel export. Financial gifts, invite codes, and admin settings are strictly restricted.
-                                </span>
-                              )}
-                              {newAdminAccessPoint === 'super' && (
-                                <span>
-                                  <strong>Super Admin:</strong> Full permissions across the entire platform, including all guest lists, all invite codes, monetary gifts, wishlist, invitations, and admin roster management.
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center justify-end gap-3 pt-3 border-t border-brand-sand/30">
-                              <button
-                                type="button"
-                                onClick={() => setAdminFormOpen(false)}
-                                className="px-5 py-2.5 rounded-xl text-brand-muted hover:text-brand-espresso text-xs font-sans font-bold uppercase tracking-wider hover:bg-brand-sand/30 transition-colors cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="submit"
-                                className="px-6 py-2.5 bg-brand-espresso text-brand-goldLight rounded-xl text-xs font-sans font-bold uppercase tracking-wider hover:bg-brand-charcoal transition-colors shadow-md cursor-pointer"
-                              >
-                                Save & Create Admin
-                              </button>
-                            </div>
-                          </form>
-                        </motion.div>
-                      </div>
-                    )}
-                  </AnimatePresence>
-
                   {/* Admin Roster Table */}
                   <div className="overflow-x-auto touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
@@ -3480,6 +3162,412 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
       </div>
 
       
+      {/* Create New Admin Modal Popup (Top-Level so fixed inset-0 is never clipped by tab transforms) */}
+      <AnimatePresence>
+        {adminFormOpen && (
+          <div
+            className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 bg-brand-espresso/75 backdrop-blur-sm"
+            onClick={() => setAdminFormOpen(false)}
+            data-lenis-prevent="true"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full p-4 sm:p-8 shadow-2xl border border-brand-sand/50 relative overflow-hidden flex flex-col max-h-[88dvh]"
+            >
+              {/* Modal Header */}
+              <div className="flex items-center justify-between border-b border-brand-sand/30 pb-3.5 sm:pb-4 mb-4 sm:mb-5 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-brand-gold/15 text-brand-goldDark flex items-center justify-center shrink-0">
+                    <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-serif text-lg sm:text-2xl text-brand-espresso">Create New Admin</h4>
+                    <p className="text-[11px] sm:text-xs text-brand-muted font-sans mt-0.5">
+                      Set credentials, access point, and invite quotas
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAdminFormOpen(false)}
+                  className="p-2 text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/30 rounded-xl transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Form Scrollable Body */}
+              <form onSubmit={handleCreateAdmin} className="space-y-4 overflow-y-auto flex-1 min-h-0 pr-1" style={{ WebkitOverflowScrolling: 'touch' }}>
+                {adminFormError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-medium">
+                    {adminFormError}
+                  </div>
+                )}
+
+                {/* Admin Name */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-muted mb-1.5 font-sans">
+                    Admin Name / Title *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Groom's Family, Auntie Helen, Lead Coordinator"
+                    value={newAdminName}
+                    onChange={(e) => setNewAdminName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-brand-cream/30 border border-brand-sand/60 rounded-xl text-sm font-sans text-brand-espresso placeholder:text-brand-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-gold/40"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                  {/* Access Point Selection */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-muted mb-1.5 font-sans">
+                      Access Point *
+                    </label>
+                    <select
+                      value={newAdminAccessPoint}
+                      onChange={(e) => setNewAdminAccessPoint(e.target.value as any)}
+                      className="w-full px-3.5 py-2.5 bg-brand-cream/30 border border-brand-sand/60 rounded-xl text-sm font-sans text-brand-espresso focus:outline-none focus:ring-2 focus:ring-brand-gold/40 cursor-pointer"
+                    >
+                      <option value="family">Family Admin (Personal Guests & Codes)</option>
+                      <option value="coordinator">Event Coordinator (Full Guest List Alone)</option>
+                      <option value="super">Super Admin (Full Access to Everything)</option>
+                    </select>
+                  </div>
+
+                  {/* 4-Digit PIN */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-muted mb-1.5 font-sans">
+                      4-Digit PIN / Password *
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={4}
+                      placeholder="e.g. 5555"
+                      value={newAdminPin}
+                      onChange={(e) => setNewAdminPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      className="w-full px-3.5 py-2.5 bg-brand-cream/30 border border-brand-sand/60 rounded-xl text-sm font-mono tracking-widest text-brand-espresso placeholder:text-brand-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-gold/40"
+                      required
+                    />
+                    <p className="text-[11px] text-brand-muted mt-1 font-sans">
+                      Must be exactly 4 digits.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Capped Number of Couples / Codes (Family Admin Only) */}
+                {newAdminAccessPoint === 'family' && (
+                  <div className="bg-emerald-50/80 border border-emerald-300/80 rounded-2xl p-3.5 sm:p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-emerald-950 font-sans">
+                        Invite Cap (Max Couples / Codes) *
+                      </label>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900 shrink-0">
+                        Cap Enforced
+                      </span>
+                    </div>
+                    <input
+                      type="number"
+                      min="1"
+                      max="500"
+                      placeholder="e.g. 20, 50, 100"
+                      value={newAdminCodeLimit}
+                      onChange={(e) => setNewAdminCodeLimit(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-white border border-emerald-400/80 rounded-xl text-sm font-sans font-semibold text-brand-espresso focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      required
+                    />
+                    <p className="text-[11px] text-emerald-900 font-sans leading-relaxed">
+                      This family admin will be strictly capped to creating a maximum of <strong>{newAdminCodeLimit || '...'}</strong> invite codes / couples.
+                    </p>
+                  </div>
+                )}
+
+                {/* Access Point Explanation Note */}
+                <div className="p-3 sm:p-3.5 bg-brand-ivory rounded-2xl border border-brand-sand/40 text-xs text-brand-espresso/80 font-sans leading-relaxed">
+                  <span className="font-bold text-brand-espresso">Access Point Details: </span>
+                  {newAdminAccessPoint === 'family' && (
+                    <span>
+                      <strong>Family Admin:</strong> Restricts this user strictly to guests who RSVP'd using their assigned invite codes, and allows them to generate & share codes up to their assigned cap. All financial and registry details are hidden.
+                    </span>
+                  )}
+                  {newAdminAccessPoint === 'coordinator' && (
+                    <span>
+                      <strong>Event Coordinator:</strong> Gives full visibility into the entire wedding guest list with real-time arrival check-in buttons and Excel export. Financial gifts, invite codes, and admin settings are strictly restricted.
+                    </span>
+                  )}
+                  {newAdminAccessPoint === 'super' && (
+                    <span>
+                      <strong>Super Admin:</strong> Full permissions across the entire platform, including all guest lists, all invite codes, monetary gifts, wishlist, invitations, and admin roster management.
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 sm:gap-3 pt-3 border-t border-brand-sand/30 sticky bottom-0 bg-white pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setAdminFormOpen(false)}
+                    className="px-4 sm:px-5 py-2.5 rounded-xl text-brand-muted hover:text-brand-espresso text-xs font-sans font-bold uppercase tracking-wider hover:bg-brand-sand/30 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 sm:px-6 py-2.5 bg-brand-espresso text-brand-goldLight rounded-xl text-xs font-sans font-bold uppercase tracking-wider hover:bg-brand-charcoal transition-colors shadow-md cursor-pointer"
+                  >
+                    Save & Create Admin
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Wishlist Add / Edit Modal Popup (Top-Level so fixed inset-0 is never clipped by tab transforms) */}
+      <AnimatePresence>
+        {isAddingItem && (
+          <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm" data-lenis-prevent="true">
+            <div 
+              className="fixed inset-0"
+              onClick={() => {
+                if (!isSubmittingItem) {
+                  setIsAddingItem(false);
+                  setEditingItemId(null);
+                }
+              }}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ duration: 0.2 }}
+              className="relative z-10 bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-brand-sand/60 w-full max-w-xl max-h-[88dvh] overflow-hidden flex flex-col p-4 sm:p-8"
+              data-lenis-prevent="true"
+            >
+              {/* Modal Header */}
+              <div className="flex items-center justify-between border-b border-brand-sand/30 pb-3.5 sm:pb-5 mb-4 sm:mb-6 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#B91C1C]/10 flex items-center justify-center text-[#B91C1C] shrink-0">
+                    <Gift className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-lg sm:text-2xl text-brand-espresso">
+                      {editingItemId ? 'Edit Registry Item' : 'Add New Registry Item'}
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-brand-muted font-sans mt-0.5">
+                      Upload a photo, set price, and describe what you want.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddingItem(false);
+                    setEditingItemId(null);
+                  }}
+                  className="p-2 text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/30 rounded-full transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Form */}
+              <form onSubmit={handleAddWishlistItem} className="space-y-4 sm:space-y-5 overflow-y-auto flex-1 min-h-0 pr-1" style={{ WebkitOverflowScrolling: 'touch' }}>
+                {/* Photo Upload Area */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-2">
+                    Item Photo <span className="text-red-500">*</span>
+                  </label>
+                  
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    onChange={handleImageFileChange} 
+                    accept="image/*" 
+                    className="hidden" 
+                  />
+
+                  {newItemImage ? (
+                    <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-brand-cream/40 border border-brand-sand/60">
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl overflow-hidden border border-brand-sand shadow-sm bg-white">
+                        <img src={newItemImage} alt="Uploaded item preview" className="w-full h-full object-cover" />
+                      </div>
+                      <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-1.5 flex-1">
+                        <p className="text-xs text-brand-espresso font-bold">Photo Selected</p>
+                        <p className="text-[11px] text-brand-muted">This image will appear on the guest registry card.</p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="px-3 py-1.5 rounded-lg bg-white border border-brand-sand text-[11px] font-bold uppercase tracking-wider text-brand-espresso hover:bg-brand-sand/30 transition-colors cursor-pointer"
+                          >
+                            Change Photo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setNewItemImage('')}
+                            className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold uppercase tracking-wider hover:bg-rose-100 transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex flex-col items-center justify-center p-5 sm:p-7 rounded-2xl border-2 border-dashed border-brand-sand hover:border-[#B91C1C]/70 bg-brand-cream/30 hover:bg-brand-cream/60 transition-all cursor-pointer group text-center"
+                    >
+                      <div className="w-11 h-11 rounded-2xl bg-[#B91C1C]/10 flex items-center justify-center text-[#B91C1C] mb-2 group-hover:scale-110 transition-transform">
+                        <Upload className="w-5 h-5" />
+                      </div>
+                      <p className="text-sm font-bold text-brand-espresso mb-0.5">
+                        Click to upload photo from your device
+                      </p>
+                      <p className="text-xs text-brand-muted font-sans">
+                        Supports PNG, JPG, JPEG, WEBP from your computer or phone
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Optional URL Fallback */}
+                  <div className="mt-2 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setImageInputMode(imageInputMode === 'upload' ? 'url' : 'upload')}
+                      className="text-[11px] font-sans text-brand-goldDark hover:underline cursor-pointer"
+                    >
+                      {imageInputMode === 'upload' ? 'Or paste an image web URL' : 'Use device photo upload instead'}
+                    </button>
+                  </div>
+
+                  {imageInputMode === 'url' && (
+                    <div className="mt-2">
+                      <input
+                        type="url"
+                        value={newItemImage}
+                        onChange={(e) => setNewItemImage(e.target.value)}
+                        placeholder="https://example.com/product-image.jpg"
+                        className="w-full p-3 rounded-xl border border-brand-sand bg-white text-xs font-sans focus:outline-none focus:border-brand-gold"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Item Name & Category */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
+                      Item Name <span className="text-red-500">*</span>
+                    </label>
+                    <input 
+                      required 
+                      value={newItemName} 
+                      onChange={(e) => setNewItemName(e.target.value)} 
+                      className="w-full p-3 sm:p-3.5 rounded-xl border border-brand-sand bg-white text-sm focus:outline-none focus:border-brand-gold" 
+                      placeholder="e.g. Smart 4K Television" 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
+                      Category <span className="text-red-500">*</span>
+                    </label>
+                    <select 
+                      value={newItemCategory} 
+                      onChange={(e) => setNewItemCategory(e.target.value as any)} 
+                      className="w-full p-3 sm:p-3.5 rounded-xl border border-brand-sand bg-white text-sm focus:outline-none focus:border-brand-gold"
+                    >
+                      <option value="Living & Comfort">Living & Comfort</option>
+                      <option value="Kitchen & Dining">Kitchen & Dining</option>
+                      <option value="Home & Bedding">Home & Bedding</option>
+                      <option value="Milestone Gift">Milestone Gift</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Price & Quantity */}
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
+                      Price (NGN) <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-brand-muted">₦</span>
+                      <input 
+                        required 
+                        type="text"
+                        value={newItemPrice} 
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, '');
+                          setNewItemPrice(raw ? parseInt(raw, 10).toLocaleString('en-US') : '');
+                        }} 
+                        className="w-full pl-8 pr-3 py-3 sm:py-3.5 rounded-xl border border-brand-sand bg-white text-sm font-semibold focus:outline-none focus:border-brand-gold" 
+                        placeholder="e.g. 150,000" 
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
+                      Quantity <span className="text-red-500">*</span>
+                    </label>
+                    <input 
+                      type="number" 
+                      min="1" 
+                      required 
+                      value={newItemQuantity} 
+                      onChange={(e) => setNewItemQuantity(e.target.value)} 
+                      className="w-full p-3 sm:p-3.5 rounded-xl border border-brand-sand bg-white text-sm focus:outline-none focus:border-brand-gold" 
+                    />
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-espresso mb-1.5">
+                    Description / Note to Guests <span className="text-red-500">*</span>
+                  </label>
+                  <textarea 
+                    required 
+                    value={newItemDesc} 
+                    onChange={(e) => setNewItemDesc(e.target.value)} 
+                    className="w-full p-3 sm:p-3.5 rounded-xl border border-brand-sand bg-white text-sm focus:outline-none focus:border-brand-gold resize-none" 
+                    rows={3} 
+                    placeholder="Add model, specifications, or a sweet note to guests..." 
+                  />
+                </div>
+
+                {/* Modal Footer Actions */}
+                <div className="flex items-center justify-end gap-2.5 sm:gap-3 pt-3 sm:pt-4 border-t border-brand-sand/30 sticky bottom-0 bg-white pb-1">
+                  <button
+                    type="button"
+                    disabled={isSubmittingItem}
+                    onClick={() => {
+                      setIsAddingItem(false);
+                      setEditingItemId(null);
+                    }}
+                    className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl border border-brand-sand text-brand-muted text-xs font-bold uppercase tracking-wider hover:bg-brand-sand/30 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    type="submit" 
+                    disabled={isSubmittingItem} 
+                    className="px-6 sm:px-8 py-2.5 sm:py-3 bg-[#B91C1C] hover:bg-red-800 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
+                  >
+                    {isSubmittingItem ? 'Saving...' : editingItemId ? 'Save Changes' : 'Add to Wishlist'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Super Admin Change PIN Modal */}
       <AnimatePresence>
         {pinModalAdmin && (
@@ -3634,7 +3722,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-brand-sand/60 overflow-hidden relative"
+              className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-brand-sand/60 overflow-y-auto max-h-[88dvh] relative"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-6 sm:p-7">
@@ -3686,8 +3774,32 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                   </p>
                 </div>
 
+                <div className="mb-4 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-brand-ivory border border-brand-sand/60">
+                  <div>
+                    <p className="text-xs font-sans font-bold text-brand-espresso">Include Invitation Picture</p>
+                    <p className="text-[10px] font-sans text-brand-muted">
+                      {shareIncludePicture ? 'Attaches poster image with message' : 'Text & RSVP link only (no image)'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={shareIncludePicture}
+                    onClick={() => setShareIncludePicture(prev => !prev)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
+                      shareIncludePicture ? 'bg-emerald-600' : 'bg-brand-sand'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
+                        shareIncludePicture ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
                 <p className="text-xs text-brand-muted mb-3 font-sans leading-relaxed">
-                  Choose which card to share:
+                  Choose which invitation to share:
                 </p>
 
                 <div className="space-y-3">
