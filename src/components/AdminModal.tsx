@@ -1,6 +1,6 @@
 import { useState, useEffect, FC, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, Users, Mail, MessageSquare, Trash2, Gift, KeyRound, Plus, Check, LogOut, Filter, Heart, Clock, X, Edit2, Upload, RotateCcw, XCircle, Image as ImageIcon, UploadCloud, Eye, Share2, Sparkles, Save, Smartphone, Search, ShieldCheck, EyeOff, UserPlus, AlertCircle, CheckCircle2, ChevronDown } from 'lucide-react';
+import { Download, Users, Mail, MessageSquare, Trash2, Gift, KeyRound, Plus, Check, LogOut, Filter, Heart, Clock, X, Edit2, Upload, RotateCcw, XCircle, Image as ImageIcon, UploadCloud, Eye, Share2, Sparkles, Save, Smartphone, Search, ShieldCheck, EyeOff, UserPlus, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { 
   getStoredRsvps, deleteRsvp,
   getStoredGiftPledgesAdmin, exportGiftPledgesCsv, deleteGiftPledge,
@@ -1081,11 +1081,12 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
 
   return (
     <div 
-      className="fixed inset-0 z-50 h-[100dvh] w-full bg-brand-ivory flex flex-col font-sans overflow-hidden"
+      className="fixed inset-0 z-50 h-[100dvh] w-full bg-brand-ivory flex flex-col font-sans overflow-y-auto sm:overflow-hidden"
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
       data-lenis-prevent="true"
+      style={{ WebkitOverflowScrolling: 'touch' }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
@@ -1127,53 +1128,31 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
         </div>
       </div>
 
-      {/* Mobile Quick Dropdown Switcher */}
-      <div className="sm:hidden px-3.5 pt-3 pb-1 bg-brand-ivory border-b border-brand-sand/40 shrink-0">
-        <div className="relative">
-          <select
-            value={activeTab}
-            onChange={(e) => setActiveTab(e.target.value as any)}
-            className="w-full appearance-none bg-white border border-brand-sand/80 rounded-xl px-4 py-2.5 text-xs font-sans font-bold uppercase tracking-wider text-brand-espresso shadow-xs focus:outline-none focus:ring-2 focus:ring-brand-gold/40"
-          >
-            <option value="rsvps">👥 {isFamilyAdmin ? 'My Guests RSVPs' : 'Guest RSVPs'}</option>
-            {!isCoordinator && <option value="codes">🔑 {isFamilyAdmin ? 'My Invite Codes' : 'Invite Codes'}</option>}
-            {isSuperAdmin && (
-              <>
-                <option value="gifts">🎁 Gift Payments</option>
-                <option value="wishlist">❤️ Wishlist</option>
-                <option value="reservations">🏨 Hotel Reservations ({reservations.length})</option>
-                <option value="invitations">🖼️ Invitations</option>
-                <option value="admins">🛡️ Admins & Roles</option>
-              </>
-            )}
-          </select>
-          <ChevronDown className="w-4 h-4 text-brand-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
-      </div>
-
-      {/* Navigation Tabs (Smooth Horizontal Swipeable Pills, Zero Scrollbar Glitch) */}
-      <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-12 pt-2 sm:pt-6 pb-0 shrink-0 overflow-x-auto no-scrollbar bg-brand-ivory z-10 border-b border-brand-sand/50 overscroll-x-contain touch-pan-x" data-lenis-prevent="true">
+      {/* Navigation Tabs — 2-Column Grid on Mobile, Horizontal Bar on Desktop */}
+      <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 px-3.5 sm:px-12 py-3 sm:pt-6 sm:pb-0 shrink-0 sm:overflow-x-auto no-scrollbar bg-brand-ivory z-10 border-b border-brand-sand/50" data-lenis-prevent="true">
         <button
           onClick={() => setActiveTab('rsvps')}
-          className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+          className={`px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-t-2xl sm:rounded-b-none text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 border sm:border-0 ${
             activeTab === 'rsvps'
-              ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
-              : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+              ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-sm'
+              : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/50'
           }`}
         >
-          <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {isFamilyAdmin ? 'My Guests RSVPs' : 'Guest RSVPs'}
+          <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span className="truncate">{isFamilyAdmin ? 'My Guests' : 'Guest RSVPs'}</span>
         </button>
 
         {!isCoordinator && (
           <button
             onClick={() => setActiveTab('codes')}
-            className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+            className={`px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-t-2xl sm:rounded-b-none text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 border sm:border-0 ${
               activeTab === 'codes'
-                ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
-                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-sm'
+                : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/50'
             }`}
           >
-            <KeyRound className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {isFamilyAdmin ? 'My Invite Codes' : 'Invite Codes'}
+            <KeyRound className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">{isFamilyAdmin ? 'My Codes' : 'Invite Codes'}</span>
           </button>
         )}
 
@@ -1181,37 +1160,40 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
           <>
             <button
               onClick={() => setActiveTab('gifts')}
-              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-t-2xl sm:rounded-b-none text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 border sm:border-0 ${
                 activeTab === 'gifts'
-                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
-                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-sm'
+                  : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/50'
               }`}
             >
-              <Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Gift Payments
+              <Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">Gift Payments</span>
             </button>
 
             <button
               onClick={() => setActiveTab('wishlist')}
-              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-t-2xl sm:rounded-b-none text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 border sm:border-0 ${
                 activeTab === 'wishlist'
-                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
-                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-sm'
+                  : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/50'
               }`}
             >
-              <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Wishlist
+              <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">Wishlist</span>
             </button>
 
             <button
               onClick={() => setActiveTab('reservations')}
-              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-t-2xl sm:rounded-b-none text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 border sm:border-0 ${
                 activeTab === 'reservations'
-                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
-                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-sm'
+                  : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/50'
               }`}
             >
-              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Reservations
+              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">Reservations</span>
               {reservations.length > 0 && (
-                <span className="bg-brand-primary text-white px-1.5 py-0.5 rounded-full text-[9px] ml-1">
+                <span className="bg-brand-primary text-white px-1.5 py-0.5 rounded-full text-[9px] shrink-0">
                   {reservations.length}
                 </span>
               )}
@@ -1219,31 +1201,33 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
 
             <button
               onClick={() => setActiveTab('invitations')}
-              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-t-2xl sm:rounded-b-none text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 border sm:border-0 ${
                 activeTab === 'invitations'
-                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
-                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-sm'
+                  : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/50'
               }`}
             >
-              <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Invitations
+              <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">Invitations</span>
             </button>
 
             <button
               onClick={() => setActiveTab('admins')}
-              className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-t-xl sm:rounded-t-2xl text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+              className={`col-span-2 sm:col-span-1 px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-t-2xl sm:rounded-b-none text-[11px] sm:text-xs font-sans font-bold tracking-wider sm:tracking-widest uppercase transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 border sm:border-0 ${
                 activeTab === 'admins'
-                  ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
-                : 'bg-white text-brand-muted hover:bg-brand-sand/50'
+                  ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-sm'
+                  : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/50'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Admins & Roles
+              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">Admins & Roles</span>
             </button>
           </>
         )}
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto bg-brand-ivory p-3.5 sm:p-8 lg:p-12 overscroll-contain touch-pan-y" style={{ WebkitOverflowScrolling: 'touch' }} data-lenis-prevent="true">
+      <div className="sm:flex-1 sm:min-h-0 sm:overflow-y-auto bg-brand-ivory p-3.5 sm:p-8 lg:p-12 pb-16 sm:pb-12" style={{ WebkitOverflowScrolling: 'touch' }} data-lenis-prevent="true">
         <div className="max-w-7xl mx-auto">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-4">
@@ -3076,38 +3060,38 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                 className="space-y-8"
               >
                 {/* Header Stats */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-white p-6 rounded-3xl shadow-sm border border-brand-sand/30 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-6 h-6" />
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+                  <div className="bg-white p-3 sm:p-6 rounded-2xl sm:rounded-3xl shadow-sm border border-brand-sand/30 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-4">
+                    <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-widest text-brand-muted font-bold">Super Admins</p>
-                      <p className="text-2xl font-sans font-semibold text-brand-espresso">
+                    <div className="min-w-0">
+                      <p className="text-[9px] sm:text-xs uppercase tracking-wider sm:tracking-widest text-brand-muted font-bold leading-tight">Super Admins</p>
+                      <p className="text-xl sm:text-2xl font-sans font-semibold text-brand-espresso mt-0.5">
                         {wedding.admin.roles.filter(r => (r.accessPoint === 'super' || r.isMaster)).length}
                       </p>
                     </div>
                   </div>
 
-                  <div className="bg-white p-6 rounded-3xl shadow-sm border border-brand-sand/30 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-700 flex items-center justify-center shrink-0">
-                      <Users className="w-6 h-6" />
+                  <div className="bg-white p-3 sm:p-6 rounded-2xl sm:rounded-3xl shadow-sm border border-brand-sand/30 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-4">
+                    <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-500/10 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Users className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-widest text-brand-muted font-bold">Family Admins</p>
-                      <p className="text-2xl font-sans font-semibold text-brand-espresso">
+                    <div className="min-w-0">
+                      <p className="text-[9px] sm:text-xs uppercase tracking-wider sm:tracking-widest text-brand-muted font-bold leading-tight">Family Admins</p>
+                      <p className="text-xl sm:text-2xl font-sans font-semibold text-brand-espresso mt-0.5">
                         {wedding.admin.roles.filter(r => r.accessPoint === 'family').length}
                       </p>
                     </div>
                   </div>
 
-                  <div className="bg-white p-6 rounded-3xl shadow-sm border border-brand-sand/30 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-700 flex items-center justify-center shrink-0">
-                      <Clock className="w-6 h-6" />
+                  <div className="bg-white p-3 sm:p-6 rounded-2xl sm:rounded-3xl shadow-sm border border-brand-sand/30 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-4">
+                    <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-500/10 text-indigo-700 flex items-center justify-center shrink-0">
+                      <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-widest text-brand-muted font-bold">Event Coordinators</p>
-                      <p className="text-2xl font-sans font-semibold text-brand-espresso">
+                    <div className="min-w-0">
+                      <p className="text-[9px] sm:text-xs uppercase tracking-wider sm:tracking-widest text-brand-muted font-bold leading-tight">Coordinators</p>
+                      <p className="text-xl sm:text-2xl font-sans font-semibold text-brand-espresso mt-0.5">
                         {wedding.admin.roles.filter(r => r.accessPoint === 'coordinator').length}
                       </p>
                     </div>
