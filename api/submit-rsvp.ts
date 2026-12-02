@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { dispatchEmail } from './_mailer.ts';
+import { dispatchEmail } from './_mailer.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // CORS setup

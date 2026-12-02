@@ -1,4 +1,4 @@
-import { dispatchEmail } from './_mailer.ts';
+import { dispatchEmail } from './_mailer.js';
 
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
