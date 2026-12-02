@@ -1723,31 +1723,14 @@ export async function getStoredCustomAdminRoles(coupleId: string = 'miracle-malv
     try {
       const client = getTursoClient();
       if (client) {
-        await client.execute(`
-          CREATE TABLE IF NOT EXISTS custom_admin_roles (
-            role TEXT PRIMARY KEY,
-            label TEXT NOT NULL,
-            pin TEXT NOT NULL,
-            access_point TEXT NOT NULL,
-            is_master INTEGER NOT NULL DEFAULT 0,
-            relation_filter TEXT,
-            couple_id TEXT DEFAULT 'miracle-malvin',
-            created_at TEXT NOT NULL DEFAULT (datetime('now'))
-          )
-        `);
-
-        try {
-          await client.execute('ALTER TABLE custom_admin_roles ADD COLUMN code_limit INTEGER');
-        } catch {}
-
-        try {
-          await client.execute("ALTER TABLE custom_admin_roles ADD COLUMN couple_id TEXT DEFAULT 'miracle-malvin'");
-        } catch {}
-
-        const res = await client.execute({
-          sql: 'SELECT * FROM custom_admin_roles WHERE couple_id = ? OR couple_id IS NULL ORDER BY created_at ASC',
-          args: [coupleId]
-        });
+        // Run SELECT directly (no redundant CREATE/ALTER DDL round-trips on every read)
+        const [res] = await Promise.all([
+          client.execute({
+            sql: 'SELECT * FROM custom_admin_roles WHERE couple_id = ? OR couple_id IS NULL ORDER BY created_at ASC',
+            args: [coupleId]
+          }),
+          syncAdminPinsFromCloud(coupleId)
+        ]);
 
         // Cloud is authoritative when reachable (prevents deleted admins from lingering in localStorage)
         const cloudRoles: AdminRoleConfig[] = (res.rows || [])
@@ -1764,7 +1747,6 @@ export async function getStoredCustomAdminRoles(coupleId: string = 'miracle-malv
           }));
 
         setLocalDb(dbKey, cloudRoles);
-        await syncAdminPinsFromCloud(coupleId);
         return cloudRoles;
       }
     } catch (err) {
@@ -1965,15 +1947,6 @@ export async function syncAdminPinsFromCloud(coupleId: string = 'miracle-malvin'
   try {
     const client = getTursoClient();
     if (client) {
-      await client.execute(`
-        CREATE TABLE IF NOT EXISTS admin_pin_overrides (
-          role TEXT PRIMARY KEY,
-          pin TEXT NOT NULL,
-          couple_id TEXT DEFAULT 'miracle-malvin',
-          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-        )
-      `);
-
       const res = await client.execute({
         sql: 'SELECT role, pin FROM admin_pin_overrides WHERE couple_id = ? OR couple_id IS NULL',
         args: [coupleId]
@@ -1991,7 +1964,7 @@ export async function syncAdminPinsFromCloud(coupleId: string = 'miracle-malvin'
       }
     }
   } catch (err) {
-    console.warn('Failed to sync admin PINs from cloud:', err);
+    // Table may not exist yet on a brand-new DB; silently ignore on read
   }
 }
 
@@ -2008,14 +1981,6 @@ export async function getCoupleNotificationEmails(coupleId: string = 'miracle-ma
     try {
       const client = getTursoClient();
       if (client) {
-        await client.execute(`
-          CREATE TABLE IF NOT EXISTS couple_settings (
-            couple_id TEXT PRIMARY KEY,
-            notification_emails TEXT NOT NULL DEFAULT '[]',
-            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-          )
-        `);
-
         const res = await client.execute({
           sql: 'SELECT notification_emails FROM couple_settings WHERE couple_id = ? LIMIT 1',
           args: [coupleId]
@@ -2031,12 +1996,23 @@ export async function getCoupleNotificationEmails(coupleId: string = 'miracle-ma
         }
         return [];
       }
-    } catch (err) {
-      console.warn('[turso] Failed to fetch couple notification emails:', err);
+    } catch {
+      // Table may not exist yet before couple saves their first email
     }
   }
 
   return getLocalDb<string[]>(localKey, []);
+}
+
+export function getLocalAdminDashboardCache(coupleId: string = 'miracle-malvin') {
+  const rsvps = getLocalDb<RsvpSubmission[]>(MM_DB_RSVPS, []);
+  const pledges = getLocalDb<GiftPledge[]>(MM_DB_PLEDGES, []);
+  const codes = getLocalDb<InviteCode[]>(MM_DB_CODES, []);
+  const wishlist = getLocalDb<WishlistItem[]>(MM_DB_WISHLIST, []);
+  const reservations = getLocalDb<GiftReminder[]>(MM_DB_RESERVATIONS, []);
+  const emails = getLocalDb<string[]>(`${COUPLE_EMAILS_PREFIX}${coupleId}`, []);
+  const hasAnyCache = rsvps.length > 0 || codes.length > 0 || wishlist.length > 0 || pledges.length > 0;
+  return { rsvps, pledges, codes, wishlist, reservations, emails, hasAnyCache };
 }
 
 export async function saveCoupleNotificationEmails(emails: string[], coupleId: string = 'miracle-malvin'): Promise<string[]> {

@@ -9,7 +9,7 @@ import {
   getStoredReminders, deleteReservation, markReservationFulfilled,
   getStoredInvitationPosters, getLocalInvitationPosters, saveStoredInvitationPosters, uploadInvitationPoster, InvitationPostersConfig, formatInviteMessage,
   toggleRsvpCheckIn, saveAdminPin, getDefaultInvitationMessage,
-  getCoupleNotificationEmails, saveCoupleNotificationEmails
+  getCoupleNotificationEmails, saveCoupleNotificationEmails, getLocalAdminDashboardCache
 } from '../utils/storage';
 import { sendReservationReminderEmail } from '../utils/email';
 import { RsvpSubmission, GiftPledge, WishlistItem, GiftReminder } from '../types';
@@ -377,27 +377,56 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
 
   const syncDashboardFromCloud = async (silent: boolean = false) => {
-    if (!silent) setIsLoading(true);
+    // Hydrate cached data immediately for instant 0ms perceived load
+    if (!silent) {
+      const cache = getLocalAdminDashboardCache(wedding.id);
+      if (cache.hasAnyCache) {
+        if (isSuperAdmin) {
+          setRsvps(cache.rsvps);
+          setPledges(cache.pledges);
+          setCodes(cache.codes);
+          if (cache.wishlist.length > 0) setWishlistItems(sortWishlistItems(cache.wishlist));
+          setReservations(cache.reservations);
+          setNotificationEmails(cache.emails);
+        } else if (isCoordinator) {
+          setRsvps(cache.rsvps);
+          setCodes(cache.codes);
+        }
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+      }
+    }
+
     setIsSyncingCloud(true);
     try {
       if (isSuperAdmin) {
-        const [loadedRsvps, loadedPledges, loadedCodes, loadedItems, loadedReservations, loadedPosters, loadedEmails] = await Promise.all([
+        // Phase 1 (Fast lightweight tables — never blocked by heavy base64 wishlist/poster images)
+        const [loadedRsvps, loadedPledges, loadedCodes, loadedReservations, loadedEmails] = await Promise.all([
           getStoredRsvps(),
           getStoredGiftPledgesAdmin(),
           getInviteCodes(),
-          getStoredWishlistItems(),
           getStoredReminders(),
-          getStoredInvitationPosters(),
           getCoupleNotificationEmails(wedding.id),
           refreshCustomRoles()
         ]);
         setRsvps(loadedRsvps);
         setPledges(loadedPledges);
         setCodes(loadedCodes);
-        setWishlistItems(loadedItems.length > 0 ? sortWishlistItems(loadedItems) : INITIAL_WISHLIST_ITEMS);
         setReservations(loadedReservations);
-        setInvitationPosters(loadedPosters);
         setNotificationEmails(loadedEmails);
+        setIsLoading(false);
+
+        // Phase 2 (Heavy image payloads — load non-blocking in background)
+        Promise.all([
+          getStoredWishlistItems(),
+          getStoredInvitationPosters()
+        ]).then(([loadedItems, loadedPosters]) => {
+          setWishlistItems(loadedItems.length > 0 ? sortWishlistItems(loadedItems) : INITIAL_WISHLIST_ITEMS);
+          setInvitationPosters(loadedPosters);
+        }).catch((err) => console.warn('Background media sync warning:', err))
+          .finally(() => setIsSyncingCloud(false));
+        return;
       } else if (isCoordinator) {
         const [loadedRsvps, loadedCodes] = await Promise.all([
           getStoredRsvps(),
@@ -407,14 +436,12 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
         setRsvps(loadedRsvps);
         setCodes(loadedCodes);
       } else {
-        const [loadedRsvps, loadedCodes, loadedPosters] = await Promise.all([
+        const [loadedRsvps, loadedCodes] = await Promise.all([
           getStoredRsvps(),
           getInviteCodes(role),
-          getStoredInvitationPosters(),
           refreshCustomRoles()
         ]);
         setCodes(loadedCodes);
-        setInvitationPosters(loadedPosters);
         
         const usedNames = loadedCodes
           .filter(c => c.is_used && c.used_by)
@@ -424,11 +451,19 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
           usedNames.includes((r.firstName.trim() + ' ' + r.lastName.trim()).toLowerCase())
         );
         setRsvps(theirRsvps);
+        setIsLoading(false);
+
+        // Load posters in background
+        getStoredInvitationPosters()
+          .then(setInvitationPosters)
+          .catch(() => {})
+          .finally(() => setIsSyncingCloud(false));
+        return;
       }
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
     } finally {
-      if (!silent) setIsLoading(false);
+      setIsLoading(false);
       setIsSyncingCloud(false);
     }
   };
@@ -880,7 +915,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
     setConfirmDialog({
       isOpen: true,
       title: 'Re-allocate Invite Code',
-      message: `Are you sure you want to re-allocate ${oldCodeStr} (guest: ${guestName})? This will permanently delete ${oldCodeStr} so they cannot reuse it, and generate a brand new code in your Available pool for a new guest.`,
+      message: `Are you sure you want to re-allocate ${oldCodeStr} (guest: ${guestName})? This will remove ${guestName}'s RSVP, permanently delete ${oldCodeStr} so they cannot reuse it, and generate a brand new code in your Available pool for a new guest.`,
       onConfirm: async () => {
         try {
           let newCodeStr = '';
@@ -890,11 +925,13 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
           } else {
             newCodeStr = await generateInviteCode(creator);
           }
+          await deleteRsvp(rsvp.id);
+          setRsvps(prev => prev.filter(r => r.id !== rsvp.id));
           const updatedCodes = await getInviteCodes(role);
           setCodes(updatedCodes);
           onNotify(
-            'Code Re-allocated',
-            `Fresh code ${newCodeStr} generated and added to Available codes for a new guest.`
+            'Code Re-allocated & RSVP Removed',
+            `Removed ${guestName}'s RSVP and generated fresh code ${newCodeStr} in Available codes.`
           );
         } catch (err) {
           console.error(err);
