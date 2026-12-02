@@ -990,9 +990,12 @@ export async function deleteInviteCodes(ids: string[]): Promise<void> {
   }
 }
 
-export async function markInviteCodeAsShared(id: string, assignedTo?: string): Promise<void> {
+export async function markInviteCodeAsShared(id: string, assignedTo?: string, codeValue?: string): Promise<void> {
   const currentCodes = getLocalDb<InviteCode[]>(MM_DB_CODES, []);
-  setLocalDb(MM_DB_CODES, currentCodes.map(c => c.id === id ? { 
+  const matchedLocal = currentCodes.find(c => c.id === id || (codeValue && c.code === codeValue));
+  const resolvedCode = codeValue || matchedLocal?.code || '';
+
+  setLocalDb(MM_DB_CODES, currentCodes.map(c => (c.id === id || (resolvedCode && c.code === resolvedCode)) ? { 
     ...c, 
     is_shared: true,
     assigned_to: assignedTo !== undefined ? (assignedTo.trim() || undefined) : c.assigned_to 
@@ -1004,13 +1007,17 @@ export async function markInviteCodeAsShared(id: string, assignedTo?: string): P
       if (client) {
         if (assignedTo !== undefined) {
           await client.execute({
-            sql: 'UPDATE invite_codes SET is_shared = 1, assigned_to = ? WHERE id = ?',
-            args: [assignedTo.trim() || null, id]
+            sql: resolvedCode
+              ? 'UPDATE invite_codes SET is_shared = 1, assigned_to = ? WHERE id = ? OR code = ?'
+              : 'UPDATE invite_codes SET is_shared = 1, assigned_to = ? WHERE id = ?',
+            args: resolvedCode ? [assignedTo.trim() || null, id, resolvedCode] : [assignedTo.trim() || null, id]
           });
         } else {
           await client.execute({
-            sql: 'UPDATE invite_codes SET is_shared = 1 WHERE id = ?',
-            args: [id]
+            sql: resolvedCode
+              ? 'UPDATE invite_codes SET is_shared = 1 WHERE id = ? OR code = ?'
+              : 'UPDATE invite_codes SET is_shared = 1 WHERE id = ?',
+            args: resolvedCode ? [id, resolvedCode] : [id]
           });
         }
       }
@@ -1020,18 +1027,23 @@ export async function markInviteCodeAsShared(id: string, assignedTo?: string): P
   }
 }
 
-export async function assignInviteCode(id: string, assignedTo: string): Promise<void> {
+export async function assignInviteCode(id: string, assignedTo: string, codeValue?: string): Promise<void> {
   const cleanAssigned = assignedTo.trim();
   const currentCodes = getLocalDb<InviteCode[]>(MM_DB_CODES, []);
-  setLocalDb(MM_DB_CODES, currentCodes.map(c => c.id === id ? { ...c, assigned_to: cleanAssigned || undefined } : c));
+  const matchedLocal = currentCodes.find(c => c.id === id || (codeValue && c.code === codeValue));
+  const resolvedCode = codeValue || matchedLocal?.code || '';
+
+  setLocalDb(MM_DB_CODES, currentCodes.map(c => (c.id === id || (resolvedCode && c.code === resolvedCode)) ? { ...c, assigned_to: cleanAssigned || undefined } : c));
 
   if (isTursoConfigured()) {
     try {
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: 'UPDATE invite_codes SET assigned_to = ? WHERE id = ?',
-          args: [cleanAssigned || null, id]
+          sql: resolvedCode
+            ? 'UPDATE invite_codes SET assigned_to = ? WHERE id = ? OR code = ?'
+            : 'UPDATE invite_codes SET assigned_to = ? WHERE id = ?',
+          args: resolvedCode ? [cleanAssigned || null, id, resolvedCode] : [cleanAssigned || null, id]
         });
       }
     } catch (err) {
@@ -1040,17 +1052,22 @@ export async function assignInviteCode(id: string, assignedTo: string): Promise<
   }
 }
 
-export async function unmarkInviteCodeAsShared(id: string): Promise<void> {
+export async function unmarkInviteCodeAsShared(id: string, codeValue?: string): Promise<void> {
   const currentCodes = getLocalDb<InviteCode[]>(MM_DB_CODES, []);
-  setLocalDb(MM_DB_CODES, currentCodes.map(c => c.id === id ? { ...c, is_shared: false } : c));
+  const matchedLocal = currentCodes.find(c => c.id === id || (codeValue && c.code === codeValue));
+  const resolvedCode = codeValue || matchedLocal?.code || '';
+
+  setLocalDb(MM_DB_CODES, currentCodes.map(c => (c.id === id || (resolvedCode && c.code === resolvedCode)) ? { ...c, is_shared: false } : c));
 
   if (isTursoConfigured()) {
     try {
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: 'UPDATE invite_codes SET is_shared = 0 WHERE id = ?',
-          args: [id]
+          sql: resolvedCode
+            ? 'UPDATE invite_codes SET is_shared = 0 WHERE id = ? OR code = ?'
+            : 'UPDATE invite_codes SET is_shared = 0 WHERE id = ?',
+          args: resolvedCode ? [id, resolvedCode] : [id]
         });
       }
     } catch (err) {

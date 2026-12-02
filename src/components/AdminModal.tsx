@@ -29,7 +29,7 @@ interface AdminDashboardProps {
 }
 
 export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify, role, onOpenResetPin }) => {
-  const { wedding, isMasterAdmin, addCustomRole, removeCustomRole, updateRoleCodeLimit } = useWedding();
+  const { wedding, isMasterAdmin, refreshCustomRoles, addCustomRole, removeCustomRole, updateRoleCodeLimit } = useWedding();
   const currentRoleConfig = wedding.admin.roles.find(
     r => r.role.toLowerCase() === (role || '').toLowerCase()
   );
@@ -93,13 +93,13 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
   const handleSaveCap = async (roleId: string, roleLabel: string) => {
     const num = parseInt(editingCapValue, 10);
     if (isNaN(num) || num < 1) {
-      onNotify('Invalid Cap', 'Please enter a valid positive number for the couple cap.');
+      onNotify('Invalid Cap', 'Please enter a valid positive number for the guest cap.');
       return;
     }
     try {
       await updateRoleCodeLimit(roleId, num);
       setEditingCapRole(null);
-      onNotify('Cap Updated', 'Invite cap for ' + roleLabel + ' updated to ' + num + ' couples.');
+      onNotify('Cap Updated', 'Invite cap for ' + roleLabel + ' updated to ' + num + ' guests.');
     } catch (err) {
       onNotify('Error', 'Failed to update invite cap.');
     }
@@ -191,7 +191,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
     if (newAdminAccessPoint === 'family') {
       codeLimitNum = parseInt(newAdminCodeLimit, 10);
       if (isNaN(codeLimitNum) || codeLimitNum < 1) {
-        setAdminFormError('Please enter a valid positive number for the invite/couple cap (e.g. 20, 50).');
+        setAdminFormError('Please enter a valid positive number for the invite/guest cap (e.g. 20, 50).');
         return;
       }
     }
@@ -374,64 +374,82 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
     }
   };
 
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+
+  const syncDashboardFromCloud = async (silent: boolean = false) => {
+    if (!silent) setIsLoading(true);
+    setIsSyncingCloud(true);
+    try {
+      if (isSuperAdmin) {
+        const [loadedRsvps, loadedPledges, loadedCodes, loadedItems, loadedReservations, loadedPosters, loadedEmails] = await Promise.all([
+          getStoredRsvps(),
+          getStoredGiftPledgesAdmin(),
+          getInviteCodes(),
+          getStoredWishlistItems(),
+          getStoredReminders(),
+          getStoredInvitationPosters(),
+          getCoupleNotificationEmails(wedding.id),
+          refreshCustomRoles()
+        ]);
+        setRsvps(loadedRsvps);
+        setPledges(loadedPledges);
+        setCodes(loadedCodes);
+        setWishlistItems(loadedItems.length > 0 ? sortWishlistItems(loadedItems) : INITIAL_WISHLIST_ITEMS);
+        setReservations(loadedReservations);
+        setInvitationPosters(loadedPosters);
+        setNotificationEmails(loadedEmails);
+      } else if (isCoordinator) {
+        const [loadedRsvps, loadedCodes] = await Promise.all([
+          getStoredRsvps(),
+          getInviteCodes(),
+          refreshCustomRoles()
+        ]);
+        setRsvps(loadedRsvps);
+        setCodes(loadedCodes);
+      } else {
+        const [loadedRsvps, loadedCodes, loadedPosters] = await Promise.all([
+          getStoredRsvps(),
+          getInviteCodes(role),
+          getStoredInvitationPosters(),
+          refreshCustomRoles()
+        ]);
+        setCodes(loadedCodes);
+        setInvitationPosters(loadedPosters);
+        
+        const usedNames = loadedCodes
+          .filter(c => c.is_used && c.used_by)
+          .map(c => c.used_by!.trim().toLowerCase());
+          
+        const theirRsvps = loadedRsvps.filter(r => 
+          usedNames.includes((r.firstName.trim() + ' ' + r.lastName.trim()).toLowerCase())
+        );
+        setRsvps(theirRsvps);
+      }
+    } catch (err) {
+      console.error('Failed to load dashboard data:', err);
+    } finally {
+      if (!silent) setIsLoading(false);
+      setIsSyncingCloud(false);
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
-      setIsLoading(true);
-      const load = async () => {
-        try {
-          if (isSuperAdmin) {
-            const [loadedRsvps, loadedPledges, loadedCodes, loadedItems, loadedReservations, loadedPosters, loadedEmails] = await Promise.all([
-              getStoredRsvps(),
-              getStoredGiftPledgesAdmin(),
-              getInviteCodes(),
-              getStoredWishlistItems(),
-              getStoredReminders(),
-              getStoredInvitationPosters(),
-              getCoupleNotificationEmails(wedding.id)
-            ]);
-            setRsvps(loadedRsvps);
-            setPledges(loadedPledges);
-            setCodes(loadedCodes);
-            setWishlistItems(loadedItems.length > 0 ? sortWishlistItems(loadedItems) : INITIAL_WISHLIST_ITEMS);
-            setReservations(loadedReservations);
-            setInvitationPosters(loadedPosters);
-            setNotificationEmails(loadedEmails);
-          } else if (isCoordinator) {
-            // Event Coordinator: Full guest list alone
-            const [loadedRsvps, loadedCodes] = await Promise.all([
-              getStoredRsvps(),
-              getInviteCodes()
-            ]);
-            setRsvps(loadedRsvps);
-            setCodes(loadedCodes);
-          } else {
-            // Family admin: only see RSVPs for guests who used codes generated by them, and their own codes
-            const [loadedRsvps, loadedCodes, loadedPosters] = await Promise.all([
-              getStoredRsvps(),
-              getInviteCodes(role),
-              getStoredInvitationPosters()
-            ]);
-            setCodes(loadedCodes);
-            setInvitationPosters(loadedPosters);
-            
-            const usedNames = loadedCodes
-              .filter(c => c.is_used && c.used_by)
-              .map(c => c.used_by!.trim().toLowerCase());
-              
-            const theirRsvps = loadedRsvps.filter(r => 
-              usedNames.includes((r.firstName.trim() + ' ' + r.lastName.trim()).toLowerCase())
-            );
-            setRsvps(theirRsvps);
-          }
-        } catch (err) {
-          console.error('Failed to load dashboard data:', err);
-        } finally {
-          setIsLoading(false);
-        }
-      };
-      load();
+      syncDashboardFromCloud(false);
     }
-  }, [isOpen, role, isSuperAdmin, isCoordinator]);
+  }, [isOpen, role, isSuperAdmin, isCoordinator, wedding.id]);
+
+  // Auto-sync from cloud whenever the admin switches back to this browser tab on any device
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncDashboardFromCloud(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [isOpen, role, isSuperAdmin, isCoordinator, wedding.id]);
 
   if (!isOpen) return null;
 
@@ -631,8 +649,9 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
   };
 
   const handleSaveRecipientOnly = async (codeId: string, recipientName: string) => {
+    const target = codes.find(c => c.id === codeId);
     try {
-      await assignInviteCode(codeId, recipientName);
+      await assignInviteCode(codeId, recipientName, target?.code);
       setCodes(prev => prev.map(c => c.id === codeId ? { ...c, assigned_to: recipientName.trim() || undefined } : c));
       setEditingRecipientCodeId(null);
       onNotify('Recipient Updated', recipientName.trim() ? `Assigned code to ${recipientName.trim()}` : 'Recipient cleared.');
@@ -651,24 +670,34 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
       ? (tier === 'familyVip' ? invitationPosters.familyVipUrl : invitationPosters.generalUrl)
       : '';
 
-    const markShared = async () => {
+    let sharedSavedPromise: Promise<void> | null = null;
+    const persistSharedToCloud = () => {
+      if (sharedSavedPromise) return sharedSavedPromise;
       setCopiedCode(code);
       const recipient = sharingRecipientName.trim();
       if (targetCode) {
-        try {
-          await markInviteCodeAsShared(targetCode.id, recipient || undefined);
-          setCodes(prev => prev.map(c => c.id === targetCode.id ? { 
-            ...c, 
-            is_shared: true,
-            assigned_to: recipient || c.assigned_to 
-          } : c));
-        } catch (e) {
-          console.error('Failed to save shared status to DB', e);
-        }
+        // Optimistically update UI right away
+        setCodes(prev => prev.map(c => c.id === targetCode.id ? { 
+          ...c, 
+          is_shared: true,
+          assigned_to: recipient || c.assigned_to 
+        } : c));
+        sharedSavedPromise = markInviteCodeAsShared(targetCode.id, recipient || undefined, targetCode.code)
+          .catch((e) => console.error('Failed to save shared status to DB', e));
+      } else {
+        sharedSavedPromise = Promise.resolve();
       }
+      return sharedSavedPromise;
+    };
+
+    const finishShareUi = async () => {
+      await persistSharedToCloud();
       setTimeout(() => setCopiedCode(null), 2500);
       setSharingCode(null);
     };
+
+    // Fire cloud save IMMEDIATELY so iOS Safari switching to WhatsApp never drops the save!
+    persistSharedToCloud();
 
     let filesArray: File[] = [];
     if (posterUrl) {
@@ -694,14 +723,14 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
           shareData.files = filesArray;
         }
         await navigator.share(shareData);
-        await markShared();
+        await finishShareUi();
         onNotify('Invitation Shared', `${tier === 'familyVip' ? 'VIP' : 'General'} invite with code ${code} shared.`);
         return;
       } catch (e: any) {
         if (e.name !== 'AbortError') {
           console.log('Share API error or cancelled', e);
         } else {
-          setSharingCode(null);
+          await finishShareUi();
           return;
         }
       }
@@ -725,7 +754,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
             [imageBlob.type]: imageBlob
           });
           await navigator.clipboard.write([clipboardItem]);
-          await markShared();
+          await finishShareUi();
           onNotify('Copied to Clipboard', `${tier === 'familyVip' ? 'VIP' : 'General'} card image & invite text copied!`);
           return;
         } catch (writeError) {
@@ -734,7 +763,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
       }
 
       await navigator.clipboard.writeText(text);
-      await markShared();
+      await finishShareUi();
       onNotify('Copied to Clipboard', `Invitation text with code ${code} copied!`);
     } catch (e) {
       onNotify('Error', 'Failed to copy to clipboard.');
@@ -1195,6 +1224,16 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
           </div>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <button
+            type="button"
+            onClick={() => syncDashboardFromCloud(true).then(() => onNotify('Synced', 'Latest cloud data loaded.'))}
+            disabled={isSyncingCloud}
+            className="flex items-center justify-center gap-1.5 px-3 py-2 bg-brand-cream/10 border border-brand-cream/20 rounded-xl text-brand-cream hover:bg-brand-cream/20 transition-colors text-xs font-semibold tracking-wider shrink-0 disabled:opacity-50 cursor-pointer"
+            title="Refresh latest data from cloud"
+          >
+            <RotateCcw className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">{isSyncingCloud ? 'Syncing…' : 'Sync'}</span>
+          </button>
           {isSuperAdmin && onOpenResetPin && (
             <button
               onClick={onOpenResetPin}
@@ -1531,7 +1570,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                     </button>
                   </div>
 
-                  <div className="overflow-x-auto min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
+                  <div className="overflow-x-auto overflow-y-hidden min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
@@ -1697,7 +1736,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                       <Download className="w-4 h-4" /> Export CSV
                     </button>
                   </div>
-                  <div className="overflow-x-auto min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
+                  <div className="overflow-x-auto overflow-y-hidden min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
@@ -1971,7 +2010,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                     )}
                   </div>
 
-                  <div className="overflow-x-auto min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
+                  <div className="overflow-x-auto overflow-y-hidden min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
@@ -2198,7 +2237,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
 
                 {/* Wishlist Table */}
                 <div className="bg-white rounded-3xl shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto min-h-[400px]" data-lenis-prevent="true">
+                  <div className="overflow-x-auto overflow-y-hidden min-h-[400px]" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-brand-cream/30 text-xs uppercase tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
@@ -2337,7 +2376,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
 
                       {/* Reservations Table */}
                       <div className="bg-white rounded-3xl shadow-sm overflow-hidden">
-                        <div className="overflow-x-auto min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
+                        <div className="overflow-x-auto overflow-y-hidden min-h-[300px] touch-pan-x touch-pan-y" data-lenis-prevent="true">
                           <table className="w-full text-left border-collapse">
                             <thead>
                               <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
@@ -3104,14 +3143,14 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                   </div>
 
                   {/* Admin Roster Table */}
-                  <div className="overflow-x-auto touch-pan-x touch-pan-y" data-lenis-prevent="true">
+                  <div className="overflow-x-auto overflow-y-hidden touch-pan-x touch-pan-y" data-lenis-prevent="true">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
                           <th className="p-3 sm:p-5 font-semibold w-12 sm:w-16 text-center">#</th>
                           <th className="p-3 sm:p-5 font-semibold">Admin / Creator</th>
                           <th className="p-3 sm:p-5 font-semibold">Access Point</th>
-                          <th className="p-3 sm:p-5 font-semibold">Invite / Couple Cap</th>
+                          <th className="p-3 sm:p-5 font-semibold">Invite / Guest Cap</th>
                           <th className="p-3 sm:p-5 font-semibold">4-Digit PIN</th>
                           <th className="p-3 sm:p-5 font-semibold">Created</th>
                           <th className="p-3 sm:p-5 font-semibold text-right">Actions</th>
@@ -3211,7 +3250,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                     <div className="flex items-center gap-2">
                                       <span className="px-3 py-1 rounded-xl text-xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1.5 shadow-2xs">
                                         <Users className="w-3.5 h-3.5 text-emerald-600" />
-                                        {adminRole.codeLimit || 50} couples
+                                        {adminRole.codeLimit || 50} guests
                                       </span>
                                       {isSuperAdmin && (
                                         <button
@@ -3389,12 +3428,12 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                   </div>
                 </div>
 
-                {/* Capped Number of Couples / Codes (Family Admin Only) */}
+                {/* Capped Number of Guests / Codes (Family Admin Only) */}
                 {newAdminAccessPoint === 'family' && (
                   <div className="bg-emerald-50/80 border border-emerald-300/80 rounded-2xl p-3.5 sm:p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <label className="block text-xs font-bold uppercase tracking-wider text-emerald-950 font-sans">
-                        Invite Cap (Max Couples / Codes) *
+                        Invite Cap (Max Guests / Codes) *
                       </label>
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900 shrink-0">
                         Cap Enforced
@@ -3411,7 +3450,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                       required
                     />
                     <p className="text-[11px] text-emerald-900 font-sans leading-relaxed">
-                      This family admin will be strictly capped to creating a maximum of <strong>{newAdminCodeLimit || '...'}</strong> invite codes / couples.
+                      This family admin will be strictly capped to creating a maximum of <strong>{newAdminCodeLimit || '...'}</strong> invite codes / guests.
                     </p>
                   </div>
                 )}

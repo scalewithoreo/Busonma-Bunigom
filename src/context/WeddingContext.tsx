@@ -20,6 +20,7 @@ interface WeddingContextValue {
   isReceptionOnly: boolean;
   isCeremonyOnly: boolean;
   customRoles: AdminRoleConfig[];
+  refreshCustomRoles: () => Promise<AdminRoleConfig[]>;
   addCustomRole: (role: AdminRoleConfig) => Promise<void>;
   removeCustomRole: (roleId: string) => Promise<void>;
   updateRoleCodeLimit: (roleId: string, newLimit: number) => Promise<void>;
@@ -175,10 +176,14 @@ export const WeddingProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const [customRoles, setCustomRoles] = useState<AdminRoleConfig[]>([]);
 
+  const refreshCustomRoles = async () => {
+    const roles = await getStoredCustomAdminRoles(activeCoupleId);
+    setCustomRoles(roles || []);
+    return roles || [];
+  };
+
   useEffect(() => {
-    getStoredCustomAdminRoles(activeCoupleId).then(roles => {
-      setCustomRoles(roles || []);
-    });
+    refreshCustomRoles();
   }, [activeCoupleId]);
 
   const addCustomRole = async (newRole: AdminRoleConfig) => {
@@ -344,6 +349,7 @@ export const WeddingProvider: FC<{ children: ReactNode }> = ({ children }) => {
         isReceptionOnly,
         isCeremonyOnly,
         customRoles,
+        refreshCustomRoles,
         addCustomRole,
         removeCustomRole,
         updateRoleCodeLimit,

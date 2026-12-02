@@ -12,7 +12,7 @@ import {
   resetRolePinToDefault, 
   MASTER_EMERGENCY_PIN 
 } from '../config/adminConfig';
-import { saveAdminPin, syncAdminPinsFromCloud, getStoredCustomAdminRoles } from '../utils/storage';
+import { saveAdminPin, syncAdminPinsFromCloud } from '../utils/storage';
 import { useWedding } from '../context/WeddingContext';
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -21,7 +21,7 @@ const LOCKOUT_STORAGE_KEY = 'wedding_admin_lockout_until';
 const ATTEMPTS_STORAGE_KEY = 'wedding_admin_attempts';
 
 export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void }> = ({ onNotify }) => {
-  const { wedding } = useWedding();
+  const { wedding, refreshCustomRoles } = useWedding();
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
   const [authenticatedRole, setAuthenticatedRole] = useState<AdminRole | null>(null);
@@ -113,7 +113,7 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
     if (!verification.success) {
       try {
         await syncAdminPinsFromCloud(wedding.id);
-        const cloudCustomRoles = await getStoredCustomAdminRoles(wedding.id);
+        const cloudCustomRoles = await refreshCustomRoles();
         const mergedRoles = [...wedding.admin.roles];
         cloudCustomRoles.forEach(cr => {
           if (!mergedRoles.some(r => r.role.toLowerCase() === cr.role.toLowerCase())) {
@@ -128,6 +128,7 @@ export const AdminPage: FC<{ onNotify: (title: string, message?: string) => void
 
     if (verification.success && verification.role) {
       resetFailedAttempts();
+      refreshCustomRoles().catch(() => {});
       const pinHash = await hashPin(pin, wedding.admin.pinSalt);
       localStorage.setItem('admin_pin_hash', pinHash);
       setAuthenticatedRole(verification.role);
