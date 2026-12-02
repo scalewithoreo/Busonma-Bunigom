@@ -727,7 +727,7 @@ export function sortWishlistItems(items: WishlistItem[]): WishlistItem[] {
 
     const timeA = getTime(a);
     const timeB = getTime(b);
-    if (timeA !== timeB) return timeA - timeB;
+    if (timeA !== timeB) return timeB - timeA;
     return 0;
   });
 }
@@ -737,7 +737,7 @@ export async function getStoredWishlistItems(): Promise<WishlistItem[]> {
     try {
       const client = getTursoClient();
       if (client) {
-        const res = await client.execute("SELECT * FROM wishlist WHERE id != '00000000-0000-0000-0000-000000000001' AND name != '__APP_INVITATION_POSTERS__' ORDER BY created_at ASC");
+        const res = await client.execute("SELECT * FROM wishlist WHERE id != '00000000-0000-0000-0000-000000000001' AND name != '__APP_INVITATION_POSTERS__' ORDER BY created_at DESC");
         if (res.rows) {
           const items: WishlistItem[] = res.rows.map((row: any) => ({
             id: String(row.id),
