@@ -26,11 +26,16 @@ export const RsvpForm: FC<RsvpFormProps> = ({ onNotify }) => {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [attendance, setAttendance] = useState<'yes' | 'no' | ''>('');
+  const isBusonma = wedding.id === 'busonma-bunigom';
   const [selectedDate, setSelectedDate] = useState<string>(
-    isSingleReception ? 'Saturday, Jan 9, 2027 (Wedding Reception)' : 'Both Dates (Jan 7 & Jan 9)'
+    isBusonma
+      ? 'Saturday, March 27, 2027'
+      : isSingleReception ? 'Saturday, Jan 9, 2027 (Wedding Reception)' : 'Both Dates (Jan 7 & Jan 9)'
   );
   const [attendingDates, setAttendingDates] = useState<string[]>(
-    isSingleReception ? ['2027-01-09'] : ['2027-01-07', '2027-01-09']
+    isBusonma
+      ? ['2027-03-27']
+      : isSingleReception ? ['2027-01-09'] : ['2027-01-07', '2027-01-09']
   );
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -45,11 +50,14 @@ export const RsvpForm: FC<RsvpFormProps> = ({ onNotify }) => {
   const errorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isSingleReception) {
+    if (isBusonma) {
+      setSelectedDate('Saturday, March 27, 2027');
+      setAttendingDates(['2027-03-27']);
+    } else if (isSingleReception) {
       setSelectedDate('Saturday, Jan 9, 2027 (Wedding Reception)');
       setAttendingDates(['2027-01-09']);
     }
-  }, [isSingleReception]);
+  }, [isSingleReception, isBusonma]);
 
   // Read ?code= or ?passcode= from URL if present
   useEffect(() => {

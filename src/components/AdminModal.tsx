@@ -1608,7 +1608,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                   </span>
                                   {rsvp.attendance === 'yes' && (
                                     <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-brand-gold/15 text-brand-espresso border border-brand-gold/30">
-                                      {rsvp.selectedDate || 'Both Dates (Jan 7 & 9)'}
+                                      {rsvp.selectedDate || (wedding.id === 'busonma-bunigom' ? 'Saturday, March 27, 2027' : 'Both Dates (Jan 7 & 9)')}
                                     </span>
                                   )}
                                 </div>

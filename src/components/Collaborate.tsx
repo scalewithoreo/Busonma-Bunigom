@@ -1,12 +1,15 @@
 import { FC, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sendEmail } from '../utils/email';
+import { getCoupleNotificationEmails } from '../utils/storage';
+import { useWedding } from '../context/WeddingContext';
 
 interface CollaborateProps {
   onNotify: (title: string, message?: string) => void;
 }
 
 export const Collaborate: FC<CollaborateProps> = ({ onNotify }) => {
+  const { wedding } = useWedding();
   const [formData, setFormData] = useState({ name: '', brandPage: '', contact: '', offer: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -21,7 +24,7 @@ export const Collaborate: FC<CollaborateProps> = ({ onNotify }) => {
       // Create HTML email body
       const html = `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e5e5; border-radius: 10px;">
-          <h2 style="color: #2b2b2b; margin-bottom: 20px;">New Vendor Collaboration Request</h2>
+          <h2 style="color: #2b2b2b; margin-bottom: 20px;">New Vendor Collaboration Request — ${wedding.couple.title}</h2>
           <p><strong>Name / Brand:</strong> ${formData.name}</p>
           <p><strong>Brand Page (IG, TikTok):</strong> ${formData.brandPage || 'None provided'}</p>
           <p><strong>Contact Info:</strong> ${formData.contact}</p>
@@ -29,10 +32,14 @@ export const Collaborate: FC<CollaborateProps> = ({ onNotify }) => {
         </div>
       `;
 
-      // Send to couple's email
+      const coupleEmails = await getCoupleNotificationEmails(wedding.id);
+      const recipients = coupleEmails.length > 0 ? coupleEmails : ['weddings@twochasing10k.site'];
+
+      // Send to couple's email(s)
       const res = await sendEmail({
-        to: 'miracleandmalvin@gmail.com',
-        subject: `Wedding Collab: ${formData.name}`,
+        to: recipients,
+        from: `${wedding.couple.title} <weddings@twochasing10k.site>`,
+        subject: `${wedding.couple.title} — Wedding Collab: ${formData.name}`,
         html,
       });
 
