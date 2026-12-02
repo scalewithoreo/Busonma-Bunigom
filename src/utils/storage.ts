@@ -1977,3 +1977,83 @@ export async function syncAdminPinsFromCloud(coupleId: string = 'miracle-malvin'
     console.warn('Failed to sync admin PINs from cloud:', err);
   }
 }
+
+// ============================================================
+// --- COUPLE NOTIFICATION EMAILS (Gift Purchase & Reserve) ---
+// ============================================================
+
+const COUPLE_EMAILS_PREFIX = 'mm_couple_notification_emails_';
+
+export async function getCoupleNotificationEmails(coupleId: string = 'miracle-malvin'): Promise<string[]> {
+  const localKey = `${COUPLE_EMAILS_PREFIX}${coupleId}`;
+
+  if (isTursoConfigured()) {
+    try {
+      const client = getTursoClient();
+      if (client) {
+        await client.execute(`
+          CREATE TABLE IF NOT EXISTS couple_settings (
+            couple_id TEXT PRIMARY KEY,
+            notification_emails TEXT NOT NULL DEFAULT '[]',
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+          )
+        `);
+
+        const res = await client.execute({
+          sql: 'SELECT notification_emails FROM couple_settings WHERE couple_id = ? LIMIT 1',
+          args: [coupleId]
+        });
+
+        if (res.rows && res.rows.length > 0 && res.rows[0].notification_emails) {
+          const parsed = JSON.parse(String(res.rows[0].notification_emails));
+          if (Array.isArray(parsed)) {
+            const clean = parsed.map(e => String(e).trim()).filter(Boolean);
+            setLocalDb(localKey, clean);
+            return clean;
+          }
+        }
+        return [];
+      }
+    } catch (err) {
+      console.warn('[turso] Failed to fetch couple notification emails:', err);
+    }
+  }
+
+  return getLocalDb<string[]>(localKey, []);
+}
+
+export async function saveCoupleNotificationEmails(emails: string[], coupleId: string = 'miracle-malvin'): Promise<string[]> {
+  const localKey = `${COUPLE_EMAILS_PREFIX}${coupleId}`;
+  const clean = Array.from(new Set(
+    emails
+      .map(e => String(e || '').trim().toLowerCase())
+      .filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+  ));
+
+  setLocalDb(localKey, clean);
+
+  if (isTursoConfigured()) {
+    try {
+      const client = getTursoClient();
+      if (client) {
+        await client.execute(`
+          CREATE TABLE IF NOT EXISTS couple_settings (
+            couple_id TEXT PRIMARY KEY,
+            notification_emails TEXT NOT NULL DEFAULT '[]',
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+          )
+        `);
+
+        await client.execute({
+          sql: `INSERT OR REPLACE INTO couple_settings (couple_id, notification_emails, updated_at)
+                VALUES (?, ?, datetime('now'))`,
+          args: [coupleId, JSON.stringify(clean)]
+        });
+      }
+    } catch (err) {
+      console.warn('[turso] Failed to save couple notification emails:', err);
+    }
+  }
+
+  return clean;
+}

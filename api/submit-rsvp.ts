@@ -41,20 +41,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }).catch(err => console.error('Webhook failed:', err));
     }
 
-    // 2. Email Sending (Hidden from browser via ZeptoMail / Zoho CPaaS or Resend)
+    // 2. Email Sending (Hidden from browser via Brevo, ZeptoMail, or Resend)
     if (email) {
       const isAttending = attendance === 'Attending';
-      const subject = isAttending
-        ? "RSVP Confirmed: We can't wait to celebrate with you! 🥂" 
-        : "RSVP Received: We will miss you! 🕊️";
-        
       const registryUrl = websiteUrl ? `${websiteUrl}/#gifts` : '/#gifts';
 
       const isBusonma = coupleId === 'busonma-bunigom' || (websiteUrl && websiteUrl.toLowerCase().includes('busonma'));
       const coupleTitle = isBusonma ? 'Busonma & Bunigom' : 'Miracle & Malvin';
       const coupleDateStr = isBusonma ? 'Saturday, March 27, 2027 &bull; Lagos, Nigeria' : 'January 2027 &bull; Lagos, Nigeria';
       const coupleHashtag = isBusonma ? '#BB2ONE' : '#MiracleAndMalvin';
-      const senderName = isBusonma ? "Busonma & Bunigom's Wedding" : "Miracle & Malvin's Wedding";
+      const senderName = coupleTitle;
+
+      const subject = isAttending
+        ? `${coupleTitle} — RSVP Confirmed: We can't wait to celebrate with you! 🥂`
+        : `${coupleTitle} — RSVP Received: We will miss you! 🕊️`;
 
       // Celebration details block depending on couple and guest selection
       let eventDetailsHtml = '';

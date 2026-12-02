@@ -8,7 +8,8 @@ import {
   getStoredWishlistItems, saveWishlistItem, deleteWishlistItem, updateWishlistItem, sortWishlistItems,
   getStoredReminders, deleteReservation, markReservationFulfilled,
   getStoredInvitationPosters, getLocalInvitationPosters, saveStoredInvitationPosters, uploadInvitationPoster, InvitationPostersConfig, formatInviteMessage,
-  toggleRsvpCheckIn, saveAdminPin, getDefaultInvitationMessage
+  toggleRsvpCheckIn, saveAdminPin, getDefaultInvitationMessage,
+  getCoupleNotificationEmails, saveCoupleNotificationEmails
 } from '../utils/storage';
 import { sendReservationReminderEmail } from '../utils/email';
 import { RsvpSubmission, GiftPledge, WishlistItem, GiftReminder } from '../types';
@@ -327,6 +328,51 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
   const [imageInputMode, setImageInputMode] = useState<'upload' | 'url'>('upload');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [notificationEmails, setNotificationEmails] = useState<string[]>([]);
+  const [newNotificationEmail, setNewNotificationEmail] = useState('');
+  const [isSavingEmails, setIsSavingEmails] = useState(false);
+
+  const handleAddNotificationEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const rawEntries = newNotificationEmail
+      .split(/[\s,;]+/)
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (rawEntries.length === 0) return;
+
+    const invalid = rawEntries.find(em => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em));
+    if (invalid) {
+      onNotify('Invalid Email', `"${invalid}" is not a valid email address.`);
+      return;
+    }
+
+    setIsSavingEmails(true);
+    try {
+      const merged = Array.from(new Set([...notificationEmails, ...rawEntries]));
+      const saved = await saveCoupleNotificationEmails(merged, wedding.id);
+      setNotificationEmails(saved);
+      setNewNotificationEmail('');
+      onNotify('Email Saved', `Alert notifications will now be sent to ${saved.join(', ')}.`);
+    } catch {
+      onNotify('Error', 'Could not save notification email.');
+    } finally {
+      setIsSavingEmails(false);
+    }
+  };
+
+  const handleRemoveNotificationEmail = async (emailToRemove: string) => {
+    setIsSavingEmails(true);
+    try {
+      const updated = notificationEmails.filter(e => e !== emailToRemove);
+      const saved = await saveCoupleNotificationEmails(updated, wedding.id);
+      setNotificationEmails(saved);
+      onNotify('Email Removed', `${emailToRemove} removed from gift & reservation alerts.`);
+    } catch {
+      onNotify('Error', 'Could not remove notification email.');
+    } finally {
+      setIsSavingEmails(false);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -334,13 +380,14 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
       const load = async () => {
         try {
           if (isSuperAdmin) {
-            const [loadedRsvps, loadedPledges, loadedCodes, loadedItems, loadedReservations, loadedPosters] = await Promise.all([
+            const [loadedRsvps, loadedPledges, loadedCodes, loadedItems, loadedReservations, loadedPosters, loadedEmails] = await Promise.all([
               getStoredRsvps(),
               getStoredGiftPledgesAdmin(),
               getInviteCodes(),
               getStoredWishlistItems(),
               getStoredReminders(),
-              getStoredInvitationPosters()
+              getStoredInvitationPosters(),
+              getCoupleNotificationEmails(wedding.id)
             ]);
             setRsvps(loadedRsvps);
             setPledges(loadedPledges);
@@ -348,6 +395,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
             setWishlistItems(loadedItems.length > 0 ? sortWishlistItems(loadedItems) : INITIAL_WISHLIST_ITEMS);
             setReservations(loadedReservations);
             setInvitationPosters(loadedPosters);
+            setNotificationEmails(loadedEmails);
           } else if (isCoordinator) {
             // Event Coordinator: Full guest list alone
             const [loadedRsvps, loadedCodes] = await Promise.all([
@@ -947,7 +995,15 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
             guestEmail: r.email as string,
             itemName: r.itemName,
             itemPrice: r.itemPrice || '',
-            expiresAt: r.expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+            expiresAt: r.expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+            branding: {
+              coupleTitle: wedding.couple.title,
+              dateStr: wedding.id === 'busonma-bunigom' ? 'Saturday, March 27, 2027 &bull; Lagos, Nigeria' : 'January 2027 &bull; Lagos, Nigeria',
+              hashtag: wedding.id === 'busonma-bunigom' ? '#BB2ONE' : '#MiracleAndMalvin',
+              bankAccounts: (wedding.bankAccounts || []).map((a: any) => ({
+                bankName: a.bankName, accountNumber: a.accountNumber, accountName: a.accountName, currency: a.currency
+              }))
+            }
           });
           
           if (res.success) {
@@ -2960,6 +3016,67 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                         {wedding.admin.roles.filter(r => r.accessPoint === 'coordinator').length}
                       </p>
                     </div>
+                  </div>
+                </div>
+
+                {/* Couple Notification Emails (Gift Purchase & Reservation Alerts) */}
+                <div className="bg-white rounded-3xl shadow-sm overflow-hidden border border-brand-sand/30">
+                  <div className="p-5 sm:p-6 border-b border-brand-sand/30 bg-brand-cream/10">
+                    <div className="flex items-center gap-2 text-brand-goldDark text-[11px] font-bold uppercase tracking-widest mb-1">
+                      <Mail className="w-3.5 h-3.5" /> Email Alerts
+                    </div>
+                    <h3 className="font-serif text-xl sm:text-2xl text-brand-espresso">Couple Notification Emails</h3>
+                    <p className="text-xs text-brand-muted mt-1 font-sans leading-relaxed">
+                      Add one or more email addresses that should receive instant alerts whenever a guest <strong>reserves</strong> or <strong>purchases</strong> a gift on your registry.
+                    </p>
+                  </div>
+
+                  <div className="p-5 sm:p-6 space-y-4">
+                    <form onSubmit={handleAddNotificationEmail} className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        type="email"
+                        value={newNotificationEmail}
+                        onChange={(e) => setNewNotificationEmail(e.target.value)}
+                        placeholder="Enter email address (e.g. bride@gmail.com)"
+                        className="flex-1 px-4 py-2.5 bg-brand-cream/30 border border-brand-sand/60 rounded-xl text-sm font-sans text-brand-espresso placeholder:text-brand-muted/60 focus:outline-none focus:ring-2 focus:ring-brand-gold/40"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        disabled={isSavingEmails}
+                        className="px-5 py-2.5 bg-brand-espresso text-brand-goldLight rounded-xl text-xs font-sans font-bold uppercase tracking-wider hover:bg-brand-charcoal transition-colors shadow-sm disabled:opacity-50 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>{isSavingEmails ? 'Saving...' : 'Add Email'}</span>
+                      </button>
+                    </form>
+
+                    {notificationEmails.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {notificationEmails.map((em) => (
+                          <span
+                            key={em}
+                            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-ivory border border-brand-sand/70 text-xs font-sans font-medium text-brand-espresso"
+                          >
+                            <Mail className="w-3.5 h-3.5 text-brand-goldDark shrink-0" />
+                            <span>{em}</span>
+                            <button
+                              type="button"
+                              disabled={isSavingEmails}
+                              onClick={() => handleRemoveNotificationEmail(em)}
+                              className="p-0.5 rounded-full hover:bg-rose-100 text-brand-muted hover:text-rose-600 transition-colors cursor-pointer"
+                              title={`Remove ${em}`}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-brand-muted italic font-sans">
+                        No notification emails added yet. Add your email(s) above to receive gift purchase &amp; reservation alerts.
+                      </p>
+                    )}
                   </div>
                 </div>
 

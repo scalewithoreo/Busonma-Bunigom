@@ -1,10 +1,23 @@
 interface SendEmailParams {
-  to: string;
+  to: string | string[];
   subject: string;
   html: string;
+  from?: string;
 }
 
-export async function sendEmail({ to, subject, html }: SendEmailParams): Promise<{ success: boolean; error?: any }> {
+export interface EmailCoupleBranding {
+  coupleTitle?: string;
+  dateStr?: string;
+  hashtag?: string;
+  bankAccounts?: Array<{
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+    currency?: string;
+  }>;
+}
+
+export async function sendEmail({ to, subject, html, from }: SendEmailParams): Promise<{ success: boolean; error?: any }> {
   // Call the Vercel Serverless Function
   try {
     const response = await fetch('/api/send-email', {
@@ -12,7 +25,7 @@ export async function sendEmail({ to, subject, html }: SendEmailParams): Promise
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ to, subject, html })
+      body: JSON.stringify({ to, subject, html, ...(from ? { from } : {}) })
     });
 
     if (response.ok) {
@@ -37,14 +50,18 @@ export async function sendEmail({ to, subject, html }: SendEmailParams): Promise
 
 // --- Luxury Email Templates ---
 
-function getEmailWrapper(content: string): string {
+function getEmailWrapper(content: string, branding?: EmailCoupleBranding): string {
+  const coupleTitle = branding?.coupleTitle || 'Miracle & Malvin';
+  const dateStr = branding?.dateStr || (coupleTitle.toLowerCase().includes('busonma') ? 'Saturday, March 27, 2027 &bull; Lagos, Nigeria' : 'January 2027 &bull; Lagos, Nigeria');
+  const hashtag = branding?.hashtag || (coupleTitle.toLowerCase().includes('busonma') ? '#BB2ONE' : '#MiracleAndMalvin');
+
   return `
     <!DOCTYPE html>
     <html>
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Miracle & Malvin Wedding</title>
+        <title>${coupleTitle}</title>
       </head>
       <body style="margin: 0; padding: 0; background-color: #faf8f2; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1c1917;">
         <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #faf8f2; padding: 40px 20px;">
@@ -59,10 +76,10 @@ function getEmailWrapper(content: string): string {
                       The Wedding Of
                     </p>
                     <h1 style="margin: 0; color: #faf8f2; font-size: 32px; font-family: Georgia, serif; font-weight: normal; letter-spacing: 1px;">
-                      Miracle & Malvin
+                      ${coupleTitle}
                     </h1>
                     <p style="margin: 12px 0 0 0; color: #c5a880; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;">
-                      January 2027 &bull; Lagos, Nigeria
+                      ${dateStr}
                     </p>
                   </td>
                 </tr>
@@ -78,7 +95,7 @@ function getEmailWrapper(content: string): string {
                 <tr>
                   <td align="center" style="background-color: #faf8f2; padding: 30px; text-align: center; border-top: 1px solid #e7e0d3;">
                     <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: 600; color: #1c1917; letter-spacing: 0.1em; text-transform: uppercase;">
-                      #MiracleAndMalvin
+                      ${hashtag}
                     </p>
                     <p style="margin: 0; font-size: 12px; color: #78716c; line-height: 1.5;">
                       Thank you for your love, prayers, and support as we begin this new chapter together.
@@ -92,6 +109,27 @@ function getEmailWrapper(content: string): string {
         </table>
       </body>
     </html>
+  `;
+}
+
+function renderBankAccountsHtml(bankAccounts?: EmailCoupleBranding['bankAccounts']): string {
+  const accounts = (bankAccounts && bankAccounts.length > 0) ? bankAccounts : [
+    { bankName: 'Access Bank', accountNumber: '1613405495', accountName: 'Malvin Uzor Uju' },
+    { bankName: 'Access Bank', accountNumber: '0798609795', accountName: 'Miracle Princess Chibudike' }
+  ];
+
+  return `
+    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 30px;">
+      ${accounts.map((acc, idx) => `
+        <tr>
+          <td style="background-color: #ffffff; border: 1px solid #e7e0d3; border-radius: 14px; padding: 18px; display: block; ${idx > 0 ? 'margin-top: 10px;' : ''}">
+            <p style="margin: 0 0 4px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #78716c;">${acc.bankName}${acc.currency ? ` (${acc.currency})` : ''}</p>
+            <p style="margin: 0 0 4px 0; font-size: 20px; font-weight: bold; color: #1c1917; font-family: monospace; letter-spacing: 1px;">${acc.accountNumber}</p>
+            <p style="margin: 0; font-size: 13px; color: #44403c;">${acc.accountName}</p>
+          </td>
+        </tr>
+      `).join('')}
+    </table>
   `;
 }
 
@@ -175,7 +213,9 @@ export async function sendReservationConfirmationEmail(params: {
   itemName: string;
   itemPrice?: string;
   expiresAt: string;
+  branding?: EmailCoupleBranding;
 }): Promise<{ success: boolean; error?: any }> {
+  const coupleTitle = params.branding?.coupleTitle || 'Miracle & Malvin';
   const expiryDateFormatted = new Date(params.expiresAt).toLocaleDateString('en-US', {
     weekday: 'long',
     year: 'numeric',
@@ -206,23 +246,7 @@ export async function sendReservationConfirmationEmail(params: {
       To keep the registry up to date for other guests, this item is <strong>held for 7 days</strong> until <strong>${expiryDateFormatted}</strong>. Whenever you are ready to complete your gift, kindly find our direct transfer details below:
     </p>
 
-    <!-- Bank Details -->
-    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 30px;">
-      <tr>
-        <td style="background-color: #ffffff; border: 1px solid #e7e0d3; border-radius: 14px; padding: 18px; margin-bottom: 12px; display: block;">
-          <p style="margin: 0 0 4px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #78716c;">Access Bank</p>
-          <p style="margin: 0 0 4px 0; font-size: 20px; font-weight: bold; color: #1c1917; font-family: monospace; letter-spacing: 1px;">1613405495</p>
-          <p style="margin: 0; font-size: 13px; color: #44403c;">Malvin Uzor Uju</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="background-color: #ffffff; border: 1px solid #e7e0d3; border-radius: 14px; padding: 18px; display: block; margin-top: 10px;">
-          <p style="margin: 0 0 4px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #78716c;">Access Bank</p>
-          <p style="margin: 0 0 4px 0; font-size: 20px; font-weight: bold; color: #1c1917; font-family: monospace; letter-spacing: 1px;">0798609795</p>
-          <p style="margin: 0; font-size: 13px; color: #44403c;">Miracle Princess Chibudike</p>
-        </td>
-      </tr>
-    </table>
+    ${renderBankAccountsHtml(params.branding?.bankAccounts)}
 
     <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #44403c;">
       We truly appreciate your generosity and thoughtfulness. We cannot wait to celebrate with you on our big day!
@@ -231,8 +255,9 @@ export async function sendReservationConfirmationEmail(params: {
 
   return sendEmail({
     to: params.guestEmail,
-    subject: `Your Gift Reservation: ${params.itemName} 💍`,
-    html: getEmailWrapper(content)
+    from: `${coupleTitle} <weddings@twochasing10k.site>`,
+    subject: `${coupleTitle} — Your Gift Reservation: ${params.itemName} 💍`,
+    html: getEmailWrapper(content, params.branding)
   });
 }
 
@@ -242,7 +267,9 @@ export async function sendReservationReminderEmail(params: {
   itemName: string;
   itemPrice?: string;
   expiresAt: string;
+  branding?: EmailCoupleBranding;
 }): Promise<{ success: boolean; error?: any }> {
+  const coupleTitle = params.branding?.coupleTitle || 'Miracle & Malvin';
   const expiryDateFormatted = new Date(params.expiresAt).toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
@@ -272,23 +299,7 @@ export async function sendReservationReminderEmail(params: {
       Your reservation is scheduled to expire in <strong>2 days on ${expiryDateFormatted}</strong>. If you still wish to gift this item, here are our account details for your convenience:
     </p>
 
-    <!-- Bank Details -->
-    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 30px;">
-      <tr>
-        <td style="background-color: #ffffff; border: 1px solid #e7e0d3; border-radius: 14px; padding: 18px; margin-bottom: 12px; display: block;">
-          <p style="margin: 0 0 4px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #78716c;">Access Bank</p>
-          <p style="margin: 0 0 4px 0; font-size: 20px; font-weight: bold; color: #1c1917; font-family: monospace; letter-spacing: 1px;">1613405495</p>
-          <p style="margin: 0; font-size: 13px; color: #44403c;">Malvin Uzor Uju</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="background-color: #ffffff; border: 1px solid #e7e0d3; border-radius: 14px; padding: 18px; display: block; margin-top: 10px;">
-          <p style="margin: 0 0 4px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #78716c;">Access Bank</p>
-          <p style="margin: 0 0 4px 0; font-size: 20px; font-weight: bold; color: #1c1917; font-family: monospace; letter-spacing: 1px;">0798609795</p>
-          <p style="margin: 0; font-size: 13px; color: #44403c;">Miracle Princess Chibudike</p>
-        </td>
-      </tr>
-    </table>
+    ${renderBankAccountsHtml(params.branding?.bankAccounts)}
 
     <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #78716c;">
       If you have already made the transfer or decided to choose a different gift, no problem at all! We thank you dearly for your support and love.
@@ -297,19 +308,93 @@ export async function sendReservationReminderEmail(params: {
 
   return sendEmail({
     to: params.guestEmail,
-    subject: `Gentle Reminder: Your Wedding Gift Reservation for Miracle & Malvin 💍`,
-    html: getEmailWrapper(content)
+    from: `${coupleTitle} <weddings@twochasing10k.site>`,
+    subject: `${coupleTitle} — Gentle Reminder: Your Wedding Gift Reservation 💍`,
+    html: getEmailWrapper(content, params.branding)
+  });
+}
+
+export async function sendCoupleReservationNotificationEmail(params: {
+  toEmails: string[];
+  guestName: string;
+  guestEmail: string;
+  guestRelation?: string;
+  itemName: string;
+  itemPrice?: string;
+  expiresAt: string;
+  branding?: EmailCoupleBranding;
+}): Promise<{ success: boolean; error?: any }> {
+  if (!params.toEmails || params.toEmails.length === 0) {
+    return { success: false, error: 'No couple notification emails configured' };
+  }
+
+  const coupleTitle = params.branding?.coupleTitle || 'Miracle & Malvin';
+  const expiryDateFormatted = params.expiresAt
+    ? new Date(params.expiresAt).toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      })
+    : '7 days from today';
+
+  const content = `
+    <h2 style="margin: 0 0 15px 0; color: #1c1917; font-family: Georgia, serif; font-size: 24px; font-weight: normal;">
+      🎁 New Gift Reserved!
+    </h2>
+    <p style="margin: 0 0 20px 0; font-size: 16px; line-height: 1.6; color: #44403c;">
+      A guest just reserved an item from your wedding wishlist. Here are the details:
+    </p>
+
+    <div style="background-color: #faf8f2; border: 1px solid #e7e0d3; border-radius: 16px; padding: 20px 25px; margin-bottom: 25px;">
+      <p style="margin: 0 0 6px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #8c734e; font-weight: 600;">
+        Reserved Gift
+      </p>
+      <h3 style="margin: 0 0 8px 0; font-family: Georgia, serif; font-size: 22px; color: #1c1917;">
+        ${params.itemName}
+      </h3>
+      ${params.itemPrice ? `<p style="margin: 0; font-size: 18px; font-weight: 700; color: #1c1917;">${params.itemPrice}</p>` : ''}
+      <p style="margin: 8px 0 0 0; font-size: 13px; color: #78716c;">Held until: <strong>${expiryDateFormatted}</strong></p>
+    </div>
+
+    <div style="background-color: #ffffff; border: 1px solid #e7e0d3; border-radius: 14px; padding: 18px; margin-bottom: 25px;">
+      <p style="margin: 0 0 12px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #8c734e; font-weight: 600;">
+        Reserved By
+      </p>
+      <p style="margin: 0 0 8px 0; font-size: 16px; color: #1c1917;"><strong>Name:</strong> ${params.guestName}</p>
+      <p style="margin: 0 0 8px 0; font-size: 15px; color: #44403c;"><strong>Email:</strong> ${params.guestEmail}</p>
+      ${params.guestRelation ? `<p style="margin: 0; font-size: 15px; color: #44403c;"><strong>Connection:</strong> ${params.guestRelation}</p>` : ''}
+    </div>
+
+    <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #78716c;">
+      You can track or manage this reservation anytime from your Admin Dashboard under <strong>Reservations</strong>.
+    </p>
+  `;
+
+  return sendEmail({
+    to: params.toEmails,
+    from: `${coupleTitle} <weddings@twochasing10k.site>`,
+    subject: `${coupleTitle} — Gift Reserved: ${params.itemName} by ${params.guestName}`,
+    html: getEmailWrapper(content, params.branding)
   });
 }
 
 export async function sendGiftNotificationEmail(params: {
+  toEmails?: string[];
   giverName: string;
   giverEmail?: string;
   giverRelation?: string;
   giverNote?: string;
   itemName: string;
   amount: number;
+  branding?: EmailCoupleBranding;
 }): Promise<{ success: boolean; error?: any }> {
+  const recipients = (params.toEmails && params.toEmails.length > 0) ? params.toEmails : [];
+  if (recipients.length === 0) {
+    return { success: false, error: 'No couple notification emails configured' };
+  }
+
+  const coupleTitle = params.branding?.coupleTitle || 'Miracle & Malvin';
   const formattedAmount = params.amount.toLocaleString('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 });
   
   const relationLabels: Record<string, string> = {
@@ -364,8 +449,9 @@ export async function sendGiftNotificationEmail(params: {
   `;
 
   return sendEmail({
-    to: 'miracleandmalvin@gmail.com',
-    subject: `💰 New Gift: ${params.itemName} (${formattedAmount}) from ${params.giverName}`,
-    html: getEmailWrapper(content)
+    to: recipients,
+    from: `${coupleTitle} <weddings@twochasing10k.site>`,
+    subject: `${coupleTitle} — New Gift: ${params.itemName} (${formattedAmount}) from ${params.giverName}`,
+    html: getEmailWrapper(content, params.branding)
   });
 }

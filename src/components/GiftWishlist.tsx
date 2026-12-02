@@ -7,8 +7,8 @@ import {
 } from 'lucide-react';
 import { INITIAL_WISHLIST_ITEMS } from '../data/wishlistData';
 import { WishlistItem, GiftPledge } from '../types';
-import { getStoredGiftPledges, saveGiftPledge, saveReminder, getActiveReservations, getStoredWishlistItems, sortWishlistItems } from '../utils/storage';
-import { sendReservationConfirmationEmail, sendGiftNotificationEmail } from '../utils/email';
+import { getStoredGiftPledges, saveGiftPledge, saveReminder, getActiveReservations, getStoredWishlistItems, sortWishlistItems, getCoupleNotificationEmails } from '../utils/storage';
+import { sendReservationConfirmationEmail, sendGiftNotificationEmail, sendCoupleReservationNotificationEmail } from '../utils/email';
 import { useWedding } from '../context/WeddingContext';
 
 interface GiftWishlistProps {
@@ -72,6 +72,20 @@ export const GiftWishlist: FC<GiftWishlistProps> = ({ onNotify }) => {
 
   // Bank account details for gifts
   const bankAccounts = wedding.bankAccounts;
+
+  // Couple-specific email branding (title, date, hashtag, bank accounts)
+  const isBusonmaCouple = wedding.id === 'busonma-bunigom';
+  const emailBranding = {
+    coupleTitle: wedding.couple.title,
+    dateStr: isBusonmaCouple ? 'Saturday, March 27, 2027 &bull; Lagos, Nigeria' : 'January 2027 &bull; Lagos, Nigeria',
+    hashtag: isBusonmaCouple ? '#BB2ONE' : '#MiracleAndMalvin',
+    bankAccounts: (bankAccounts || []).map((a: any) => ({
+      bankName: a.bankName,
+      accountNumber: a.accountNumber,
+      accountName: a.accountName,
+      currency: a.currency,
+    })),
+  };
 
   useEffect(() => {
     // Load any existing pledges and active reservations from Supabase
@@ -167,7 +181,30 @@ export const GiftWishlist: FC<GiftWishlistProps> = ({ onNotify }) => {
         itemName: reminderItem.name,
         itemPrice: reminderItem.formattedPrice,
         expiresAt: saved.expiresAt || '',
+        branding: emailBranding,
       }).catch((err) => console.error('Error sending confirmation email:', err));
+
+      // Notify the couple that a gift was reserved (fire-and-forget)
+      const reservedItemName = reminderItem.name;
+      const reservedItemPrice = reminderItem.formattedPrice;
+      const reservedGuestName = reminderName.trim();
+      const reservedGuestEmail = reminderEmail.trim();
+      const reservedRelation = reminderRelation || undefined;
+      getCoupleNotificationEmails(wedding.id)
+        .then((toEmails) => {
+          if (toEmails.length === 0) return;
+          return sendCoupleReservationNotificationEmail({
+            toEmails,
+            guestName: reservedGuestName,
+            guestEmail: reservedGuestEmail,
+            guestRelation: reservedRelation,
+            itemName: reservedItemName,
+            itemPrice: reservedItemPrice,
+            expiresAt: saved.expiresAt || '',
+            branding: emailBranding,
+          });
+        })
+        .catch((err) => console.error('Error sending couple reservation alert:', err));
 
       onNotify('Gift Saved With Love 💛', `We have set this aside for you! A confirmation with bank details has been sent to ${reminderEmail.trim()}.`);
     } catch (e) {
@@ -239,14 +276,21 @@ export const GiftWishlist: FC<GiftWishlistProps> = ({ onNotify }) => {
       } catch (err) {}
 
       // Notify the couple via email (fire-and-forget)
-      sendGiftNotificationEmail({
+      const giftParams = {
         giverName: giverName.trim(),
         giverEmail: giverEmail.trim() || undefined,
         giverRelation: giverRelation || undefined,
         giverNote: giverNote.trim() || undefined,
         itemName: isCashGift ? 'Cash Gift' : activeItem.name,
         amount: finalAmount,
-      }).catch((err) => console.error('Failed to send gift notification email:', err));
+        branding: emailBranding,
+      };
+      getCoupleNotificationEmails(wedding.id)
+        .then((toEmails) => {
+          if (toEmails.length === 0) return;
+          return sendGiftNotificationEmail({ ...giftParams, toEmails });
+        })
+        .catch((err) => console.error('Failed to send gift notification email:', err));
 
       setIsSubmitting(false);
       setJustGifted(pledge);

@@ -18,14 +18,14 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { to, subject, html } = req.body || {};
+  const { to, subject, html, from } = req.body || {};
 
   if (!to || !subject || !html) {
     return res.status(400).json({ error: 'Missing required fields: to, subject, html' });
   }
 
   try {
-    const result = await dispatchEmail({ to, subject, html });
+    const result = await dispatchEmail({ to, subject, html, from });
 
     if (!result.success) {
       return res.status(result.status || 500).json({
