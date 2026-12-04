@@ -88,7 +88,7 @@ export const busonmaBunigomConfig: WeddingConfig = {
       muted: '#687367',
     },
     dressCodeDescription:
-      'Our dress code is Luxury Traditional Attire. We warmly invite our esteemed guests to celebrate with us in their finest traditional wear, adorned in our signature colours: Burgundy (#7B1E2B), Olive Green (#6B6F3A), Cream (#F7F2E6), and Champagne Gold (#E6C98A).',
+      'Our dress code is Elegant Traditional Attire. We warmly invite our esteemed guests to celebrate with us in their finest traditional wear, adorned in our signature colours: Burgundy (#7B1E2B), Olive Green (#6B6F3A), Cream (#F7F2E6), and Champagne Gold (#E6C98A).',
     paletteLayout: 'bands',
     paletteBands: [
       {
@@ -297,7 +297,7 @@ export const busonmaBunigomConfig: WeddingConfig = {
   qa: [
     {
       question: '1. What should I wear?',
-      answer: "We're planning a beautiful celebration, and we'd love for everyone to look and feel their best! Specific dress codes, traditional wedding colours and asoebi details will be shared with the relevant guests as arrangements are finalised. For now, think wedding-appropriate, comfortable and celebration-ready. If you're unsure what to wear, please contact the person who invited you.",
+      answer: "Our dress code is Elegant Traditional Attire. We'd love for everyone to look and feel their best in our signature colours (Burgundy, Olive Green, Cream, and Champagne Gold). Additional asoebi details will be shared with relevant guests as arrangements are finalised. If you're unsure what to wear, please contact the person who invited you.",
     },
     {
       question: '2. Do I need to RSVP?',
