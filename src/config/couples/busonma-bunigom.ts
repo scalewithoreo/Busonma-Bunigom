@@ -25,6 +25,14 @@ export const busonmaBunigomConfig: WeddingConfig = {
     rsvpAvatarImage: '/assets/busonma-bunigom/rsvp-avatar.jpg?v=12',
     wishlistImage: '/assets/busonma-bunigom/wishlist.jpg?v=12',
     wishlistAlt: 'Chimbusonma & Chukwuebunigom - Our forever starts now',
+    wishlistMessage: [
+      'Your presence is our greatest gift.',
+      'Having our family and friends celebrate this beautiful milestone with us is already a tremendous blessing.',
+      'For those who wish to honour our union with a gift, we have thoughtfully put together a wishlist of items that will help us build our new home and begin this journey together.',
+      'Please feel free to choose an item or contribute towards any gift, entirely at your discretion.',
+      'Your love, prayers and presence mean more to us than anything else.',
+    ],
+    wishlistSignature: ['With gratitude and love,', 'Busonma & Bunigom'],
   },
   event: {
     date: '2027-03-27T13:00:00+01:00',

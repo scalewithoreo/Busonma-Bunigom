@@ -31,6 +31,8 @@ export interface CoupleInfo {
   rsvpAvatarImage?: string;
   wishlistImage: string;
   wishlistAlt: string;
+  wishlistMessage?: string[];
+  wishlistSignature?: string[];
 }
 
 export interface EventScheduleItem {

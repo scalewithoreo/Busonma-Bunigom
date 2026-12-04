@@ -154,9 +154,34 @@ export function App() {
               <h2 className="text-4xl sm:text-5xl font-serif text-brand-espresso mb-5">
                 Our Wishlist
               </h2>
-              <p className="font-sans text-brand-muted text-base sm:text-lg leading-relaxed mb-8 max-w-lg">
-                To help us start our new home together, we have handpicked items we need most. You can select any item to pay for it and bless our union directly.
-              </p>
+              {wedding.couple.wishlistMessage && wedding.couple.wishlistMessage.length > 0 ? (
+                <div className="space-y-3.5 mb-8 max-w-lg font-sans text-brand-muted text-sm sm:text-base leading-relaxed">
+                  {wedding.couple.wishlistMessage.map((paragraph, idx) => (
+                    <p
+                      key={idx}
+                      className={idx === 0 ? 'font-serif italic text-lg sm:text-xl text-brand-espresso' : ''}
+                    >
+                      {paragraph}
+                    </p>
+                  ))}
+                  {wedding.couple.wishlistSignature && wedding.couple.wishlistSignature.length > 0 && (
+                    <div className="pt-2">
+                      <p className="font-sans text-sm text-brand-muted">
+                        {wedding.couple.wishlistSignature[0]}
+                      </p>
+                      {wedding.couple.wishlistSignature[1] && (
+                        <p className="font-serif italic text-lg text-brand-espresso mt-0.5">
+                          {wedding.couple.wishlistSignature[1]}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="font-sans text-brand-muted text-base sm:text-lg leading-relaxed mb-8 max-w-lg">
+                  To help us start our new home together, we have handpicked items we need most. You can select any item to pay for it and bless our union directly.
+                </p>
+              )}
               <button
                 onClick={() => {
                   window.scrollTo(0, 0);
