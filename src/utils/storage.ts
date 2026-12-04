@@ -7,12 +7,48 @@ import { INITIAL_WISHLIST_ITEMS } from '../data/wishlistData';
 const USER_RSVP_KEY = 'mm_user_active_rsvp';
 const REMINDERS_STORAGE_KEY = 'mm_wedding_gift_reminders';
 
-// Isolated Local Database keys for Miracle & Malvin
+// Isolated Local Database keys (auto-scoped per couple in getLocalDb/setLocalDb)
 const MM_DB_RSVPS = 'mm_db_rsvps';
 const MM_DB_CODES = 'mm_db_codes';
 const MM_DB_PLEDGES = 'mm_db_pledges';
 const MM_DB_RESERVATIONS = 'mm_db_reservations';
 const MM_DB_WISHLIST = 'mm_db_wishlist';
+
+/**
+ * Resolves the active couple ID ('busonma-bunigom' | 'miracle-malvin') so every
+ * Turso query and localStorage cache is 100% isolated per couple.
+ */
+export function getActiveCoupleId(): string {
+  if (typeof window !== 'undefined') {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('couple') || '').toLowerCase();
+      if (q.includes('busonma') || q.includes('bunigom')) return 'busonma-bunigom';
+      if (q.includes('miracle') || q.includes('malvin')) return 'miracle-malvin';
+    } catch {}
+    const host = (window.location.hostname || '').toLowerCase();
+    if (host.includes('busonma') || host.includes('bunigom')) return 'busonma-bunigom';
+    if (host.includes('miracle') || host.includes('malvin')) return 'miracle-malvin';
+  }
+  const envDefault = String(import.meta.env.VITE_DEFAULT_COUPLE || '').toLowerCase();
+  if (envDefault.includes('busonma') || envDefault.includes('bunigom')) return 'busonma-bunigom';
+  return 'miracle-malvin';
+}
+
+function scopeLocalKey(key: string): string {
+  if (
+    key === MM_DB_RSVPS ||
+    key === MM_DB_CODES ||
+    key === MM_DB_PLEDGES ||
+    key === MM_DB_RESERVATIONS ||
+    key === MM_DB_WISHLIST ||
+    key === USER_RSVP_KEY ||
+    key === REMINDERS_STORAGE_KEY
+  ) {
+    return `${key}_${getActiveCoupleId()}`;
+  }
+  return key;
+}
 
 // Clean up any lingering legacy cache from the browser immediately
 try {
@@ -29,16 +65,17 @@ try {
   // Ignore SSR / restricted environments
 }
 
-// Function to reset the entire database to a clean, fresh state (0 guests, 0 RSVPs, fresh wishlist)
+// Function to reset the active couple's database to a clean, fresh state
 export async function clearMiracleMalvinDatabase(): Promise<void> {
+  const coupleId = getActiveCoupleId();
   try {
-    localStorage.removeItem(MM_DB_RSVPS);
-    localStorage.removeItem(MM_DB_CODES);
-    localStorage.removeItem(MM_DB_PLEDGES);
-    localStorage.removeItem(MM_DB_RESERVATIONS);
-    localStorage.removeItem(MM_DB_WISHLIST);
-    localStorage.removeItem(USER_RSVP_KEY);
-    localStorage.removeItem(REMINDERS_STORAGE_KEY);
+    localStorage.removeItem(scopeLocalKey(MM_DB_RSVPS));
+    localStorage.removeItem(scopeLocalKey(MM_DB_CODES));
+    localStorage.removeItem(scopeLocalKey(MM_DB_PLEDGES));
+    localStorage.removeItem(scopeLocalKey(MM_DB_RESERVATIONS));
+    localStorage.removeItem(scopeLocalKey(MM_DB_WISHLIST));
+    localStorage.removeItem(scopeLocalKey(USER_RSVP_KEY));
+    localStorage.removeItem(scopeLocalKey(REMINDERS_STORAGE_KEY));
   } catch (e) {
     console.error('Failed to clear local database:', e);
   }
@@ -48,11 +85,11 @@ export async function clearMiracleMalvinDatabase(): Promise<void> {
       const client = getTursoClient();
       if (client) {
         await client.batch([
-          'DELETE FROM rsvps;',
-          'DELETE FROM reservations;',
-          'DELETE FROM gift_pledges;',
-          'DELETE FROM wishlist;',
-          'DELETE FROM invite_codes;'
+          { sql: 'DELETE FROM rsvps WHERE couple_id = ?', args: [coupleId] },
+          { sql: 'DELETE FROM reservations WHERE couple_id = ?', args: [coupleId] },
+          { sql: 'DELETE FROM gift_pledges WHERE couple_id = ?', args: [coupleId] },
+          { sql: 'DELETE FROM wishlist WHERE couple_id = ?', args: [coupleId] },
+          { sql: 'DELETE FROM invite_codes WHERE couple_id = ?', args: [coupleId] }
         ]);
       }
     } catch (err) {
@@ -71,10 +108,10 @@ function isDedicatedSupabaseConfigured(): boolean {
   return true;
 }
 
-// Safe Local Storage Database Helpers
+// Safe Local Storage Database Helpers (auto-scoped per active couple)
 function getLocalDb<T>(key: string, defaultValue: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(scopeLocalKey(key));
     if (!raw) return defaultValue;
     return JSON.parse(raw);
   } catch {
@@ -84,7 +121,7 @@ function getLocalDb<T>(key: string, defaultValue: T): T {
 
 function setLocalDb<T>(key: string, value: T): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(scopeLocalKey(key), JSON.stringify(value));
   } catch (e) {
     console.error(`Failed to save to local DB (${key}):`, e);
   }
@@ -126,7 +163,10 @@ export async function getStoredRsvps(): Promise<RsvpSubmission[]> {
     try {
       const client = getTursoClient();
       if (client) {
-        const res = await client.execute('SELECT * FROM rsvps ORDER BY created_at DESC');
+        const res = await client.execute({
+          sql: 'SELECT * FROM rsvps WHERE couple_id = ? ORDER BY created_at DESC',
+          args: [getActiveCoupleId()]
+        });
         const rsvps: RsvpSubmission[] = res.rows.map((row: any) => ({
           id: String(row.id),
           firstName: String(row.first_name || ''),
@@ -213,8 +253,8 @@ export async function saveRsvp(submission: Omit<RsvpSubmission, 'id' | 'submitte
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: `INSERT INTO rsvps (id, first_name, last_name, email, attendance, selected_date, attending_dates, relation, message, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT INTO rsvps (id, first_name, last_name, email, attendance, selected_date, attending_dates, relation, message, created_at, couple_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           args: [
             newRsvp.id,
             newRsvp.firstName,
@@ -225,7 +265,8 @@ export async function saveRsvp(submission: Omit<RsvpSubmission, 'id' | 'submitte
             newRsvp.attendingDates ? JSON.stringify(newRsvp.attendingDates) : (newRsvp.selectedDate || null),
             newRsvp.relation || null,
             newRsvp.message || null,
-            newRsvp.submittedAt
+            newRsvp.submittedAt,
+            getActiveCoupleId()
           ]
         });
       }
@@ -342,7 +383,10 @@ export async function getStoredGiftPledgesAdmin(): Promise<GiftPledge[]> {
     try {
       const client = getTursoClient();
       if (client) {
-        const res = await client.execute('SELECT * FROM gift_pledges ORDER BY created_at DESC');
+        const res = await client.execute({
+          sql: 'SELECT * FROM gift_pledges WHERE couple_id = ? ORDER BY created_at DESC',
+          args: [getActiveCoupleId()]
+        });
         const pledges: GiftPledge[] = res.rows.map((row: any) => ({
           id: String(row.id),
           itemId: String(row.item_id),
@@ -419,8 +463,8 @@ export async function saveGiftPledge(pledge: Omit<GiftPledge, 'id' | 'pledgedAt'
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: `INSERT INTO gift_pledges (id, item_id, item_name, amount, giver_name, giver_email, giver_note, giver_relation, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT INTO gift_pledges (id, item_id, item_name, amount, giver_name, giver_email, giver_note, giver_relation, created_at, couple_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           args: [
             newPledge.id,
             newPledge.itemId,
@@ -430,7 +474,8 @@ export async function saveGiftPledge(pledge: Omit<GiftPledge, 'id' | 'pledgedAt'
             newPledge.giverEmail || null,
             newPledge.giverNote || null,
             newPledge.giverRelation || null,
-            newPledge.pledgedAt
+            newPledge.pledgedAt,
+            getActiveCoupleId()
           ]
         });
         if (pledge.itemId && pledge.itemId !== 'cash_gift') {
@@ -530,7 +575,10 @@ export async function getStoredReminders(): Promise<GiftReminder[]> {
     try {
       const client = getTursoClient();
       if (client) {
-        const res = await client.execute('SELECT * FROM reservations ORDER BY created_at DESC');
+        const res = await client.execute({
+          sql: 'SELECT * FROM reservations WHERE couple_id = ? ORDER BY created_at DESC',
+          args: [getActiveCoupleId()]
+        });
         const reservations: GiftReminder[] = res.rows.map((row: any) => ({
           id: String(row.id),
           itemId: String(row.item_id),
@@ -629,8 +677,8 @@ export async function saveReminder(reminder: {
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: `INSERT INTO reservations (id, item_id, item_name, item_price, email, reserved_by_name, relation, is_anonymous, remind_date, expires_at, is_fulfilled, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+          sql: `INSERT INTO reservations (id, item_id, item_name, item_price, email, reserved_by_name, relation, is_anonymous, remind_date, expires_at, is_fulfilled, created_at, couple_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
           args: [
             newReminder.id,
             newReminder.itemId,
@@ -642,7 +690,8 @@ export async function saveReminder(reminder: {
             newReminder.isAnonymous ? 1 : 0,
             newReminder.remindDate,
             newReminder.expiresAt || null,
-            newReminder.createdAt
+            newReminder.createdAt,
+            getActiveCoupleId()
           ]
         });
 
@@ -737,7 +786,10 @@ export async function getStoredWishlistItems(): Promise<WishlistItem[]> {
     try {
       const client = getTursoClient();
       if (client) {
-        const res = await client.execute("SELECT * FROM wishlist WHERE id != '00000000-0000-0000-0000-000000000001' AND name != '__APP_INVITATION_POSTERS__' ORDER BY created_at DESC");
+        const res = await client.execute({
+          sql: "SELECT * FROM wishlist WHERE couple_id = ? AND id NOT LIKE '__POSTERS_%' AND id != '00000000-0000-0000-0000-000000000001' AND name != '__APP_INVITATION_POSTERS__' ORDER BY created_at DESC",
+          args: [getActiveCoupleId()]
+        });
         if (res.rows) {
           const items: WishlistItem[] = res.rows.map((row: any) => ({
             id: String(row.id),
@@ -792,8 +844,8 @@ export async function saveWishlistItem(item: Omit<WishlistItem, 'id' | 'isFunded
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: `INSERT INTO wishlist (id, name, quantity, price, formatted_price, category, image, description, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT INTO wishlist (id, name, quantity, price, formatted_price, category, image, description, created_at, couple_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           args: [
             newItem.id,
             newItem.name,
@@ -803,7 +855,8 @@ export async function saveWishlistItem(item: Omit<WishlistItem, 'id' | 'isFunded
             newItem.category,
             newItem.image,
             newItem.description,
-            now
+            now,
+            getActiveCoupleId()
           ]
         });
       }
@@ -907,9 +960,9 @@ export async function generateInviteCode(createdBy: string = 'malvin'): Promise<
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to)
-                VALUES (?, ?, '', ?, 1, 0, ?, 0, NULL)`,
-          args: [newCode.id, newCode.code, newCode.created_by || 'admin', newCode.created_at]
+          sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to, couple_id)
+                VALUES (?, ?, '', ?, 1, 0, ?, 0, NULL, ?)`,
+          args: [newCode.id, newCode.code, newCode.created_by || 'admin', newCode.created_at, getActiveCoupleId()]
         });
       }
     } catch (err) {
@@ -953,10 +1006,11 @@ export async function bulkGenerateInviteCodes(count: number, createdBy: string =
     try {
       const client = getTursoClient();
       if (client) {
+        const coupleId = getActiveCoupleId();
         const statements = newCodes.map(c => ({
-          sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to)
-                VALUES (?, ?, '', ?, 1, 0, ?, 0, NULL)`,
-          args: [c.id, c.code, c.created_by || 'admin', c.created_at]
+          sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to, couple_id)
+                VALUES (?, ?, '', ?, 1, 0, ?, 0, NULL, ?)`,
+          args: [c.id, c.code, c.created_by || 'admin', c.created_at, coupleId]
         }));
         await client.batch(statements);
       }
@@ -1126,9 +1180,9 @@ export async function reallocateInviteCode(id: string, createdBy: string = 'malv
       const client = getTursoClient();
       if (client) {
         await client.execute({
-          sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to)
-                VALUES (?, ?, '', ?, 1, 0, ?, 0, NULL)`,
-          args: [newCode.id, newCode.code, newCode.created_by || 'admin', newCode.created_at]
+          sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to, couple_id)
+                VALUES (?, ?, '', ?, 1, 0, ?, 0, NULL, ?)`,
+          args: [newCode.id, newCode.code, newCode.created_by || 'admin', newCode.created_at, getActiveCoupleId()]
         });
       }
     } catch (err) {
@@ -1168,7 +1222,11 @@ export async function getInviteCodes(filterByRole?: string): Promise<InviteCode[
     try {
       const client = getTursoClient();
       if (client) {
-        const res = await client.execute('SELECT * FROM invite_codes ORDER BY created_at DESC');
+        const coupleId = getActiveCoupleId();
+        const res = await client.execute({
+          sql: 'SELECT * FROM invite_codes WHERE couple_id = ? ORDER BY created_at DESC',
+          args: [coupleId]
+        });
         const cloudCodes: InviteCode[] = res.rows.map((row: any) => ({
           id: String(row.id),
           code: String(row.code),
@@ -1187,8 +1245,8 @@ export async function getInviteCodes(filterByRole?: string): Promise<InviteCode[
         if (missingInCloud.length > 0) {
           try {
             const statements = missingInCloud.map(c => ({
-              sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to)
-                    VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+              sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to, couple_id)
+                    VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
               args: [
                 c.id || ('code_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
                 c.code.trim(),
@@ -1197,7 +1255,8 @@ export async function getInviteCodes(filterByRole?: string): Promise<InviteCode[
                 c.is_used ? 1 : 0,
                 c.created_at || new Date().toISOString(),
                 c.is_shared ? 1 : 0,
-                c.assigned_to || null
+                c.assigned_to || null,
+                coupleId
               ]
             }));
             await client.batch(statements);
@@ -1235,7 +1294,11 @@ export async function syncLocalCodesToTurso(): Promise<{ synced: number; total: 
     return { synced: 0, total: localCodes.length };
   }
 
-  const res = await client.execute('SELECT * FROM invite_codes ORDER BY created_at DESC');
+  const coupleId = getActiveCoupleId();
+  const res = await client.execute({
+    sql: 'SELECT * FROM invite_codes WHERE couple_id = ? ORDER BY created_at DESC',
+    args: [coupleId]
+  });
   const cloudCodes: InviteCode[] = res.rows.map((row: any) => ({
     id: String(row.id),
     code: String(row.code),
@@ -1252,8 +1315,8 @@ export async function syncLocalCodesToTurso(): Promise<{ synced: number; total: 
 
   if (missing.length > 0) {
     const statements = missing.map(c => ({
-      sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to)
-            VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+      sql: `INSERT INTO invite_codes (id, code, guest_name, category, max_guests, is_used, created_at, is_shared, assigned_to, couple_id)
+            VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
       args: [
         c.id || ('code_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
         c.code.trim(),
@@ -1262,7 +1325,8 @@ export async function syncLocalCodesToTurso(): Promise<{ synced: number; total: 
         c.is_used ? 1 : 0,
         c.created_at || new Date().toISOString(),
         c.is_shared ? 1 : 0,
-        c.assigned_to || null
+        c.assigned_to || null,
+        coupleId
       ]
     }));
     await client.batch(statements);
@@ -1552,6 +1616,14 @@ To help us finalize our guest list, please use your unique code 👉 *${code}* �
 
 const INVITATION_POSTERS_KEY = 'mm_invitation_posters';
 
+function getScopedPosterLocalKey(): string {
+  return `${INVITATION_POSTERS_KEY}_${getActiveCoupleId()}`;
+}
+
+function getScopedPosterRowId(): string {
+  return `__POSTERS_${getActiveCoupleId()}__`;
+}
+
 export const DEFAULT_POSTERS: InvitationPostersConfig = {
   generalUrl: '',
   familyVipUrl: '',
@@ -1567,12 +1639,13 @@ export const DEFAULT_POSTERS: InvitationPostersConfig = {
 
 export function getLocalInvitationPosters(): InvitationPostersConfig {
   try {
-    const raw = localStorage.getItem(INVITATION_POSTERS_KEY);
+    const posterKey = getScopedPosterLocalKey();
+    const raw = localStorage.getItem(posterKey);
     if (!raw) return DEFAULT_POSTERS;
     const parsed = JSON.parse(raw);
     const isLegacy = parsed.generalUrl?.includes('invitation.png') || parsed.familyVipUrl?.includes('Main IV.png');
     if (isLegacy) {
-      localStorage.removeItem(INVITATION_POSTERS_KEY);
+      localStorage.removeItem(posterKey);
       return DEFAULT_POSTERS;
     }
     return {
@@ -1597,15 +1670,25 @@ export async function getStoredInvitationPosters(): Promise<InvitationPostersCon
     try {
       const client = getTursoClient();
       if (client) {
-        const res = await client.execute({
-          sql: "SELECT description FROM wishlist WHERE id = '00000000-0000-0000-0000-000000000001' LIMIT 1",
-          args: []
+        const coupleId = getActiveCoupleId();
+        const posterRowId = getScopedPosterRowId();
+        const posterKey = getScopedPosterLocalKey();
+        let res = await client.execute({
+          sql: 'SELECT description FROM wishlist WHERE id = ? LIMIT 1',
+          args: [posterRowId]
         });
+        // Fallback to legacy Miracle & Malvin poster row only when viewing miracle-malvin
+        if (res.rows.length === 0 && coupleId === 'miracle-malvin') {
+          res = await client.execute({
+            sql: "SELECT description FROM wishlist WHERE id = '00000000-0000-0000-0000-000000000001' LIMIT 1",
+            args: []
+          });
+        }
         if (res.rows.length > 0 && res.rows[0].description) {
           const parsed = JSON.parse(String(res.rows[0].description));
           const isLegacy = parsed.generalUrl?.includes('invitation.png') || parsed.familyVipUrl?.includes('Main IV.png');
           if (isLegacy) {
-            localStorage.removeItem(INVITATION_POSTERS_KEY);
+            localStorage.removeItem(posterKey);
             return DEFAULT_POSTERS;
           }
           const config: InvitationPostersConfig = {
@@ -1621,7 +1704,7 @@ export async function getStoredInvitationPosters(): Promise<InvitationPostersCon
             includeFamilyVipPoster: parsed.includeFamilyVipPoster !== false
           };
           try {
-            localStorage.setItem(INVITATION_POSTERS_KEY, JSON.stringify(config));
+            localStorage.setItem(posterKey, JSON.stringify(config));
           } catch {}
           return config;
         }
@@ -1635,8 +1718,11 @@ export async function getStoredInvitationPosters(): Promise<InvitationPostersCon
 }
 
 export async function saveStoredInvitationPosters(config: InvitationPostersConfig): Promise<void> {
+  const coupleId = getActiveCoupleId();
+  const posterRowId = getScopedPosterRowId();
+  const posterKey = getScopedPosterLocalKey();
   try {
-    localStorage.setItem(INVITATION_POSTERS_KEY, JSON.stringify(config));
+    localStorage.setItem(posterKey, JSON.stringify(config));
   } catch (e) {
     console.warn('Could not save invitation posters to localStorage', e);
   }
@@ -1648,10 +1734,10 @@ export async function saveStoredInvitationPosters(config: InvitationPostersConfi
         const payloadStr = JSON.stringify(config);
         const imageUrl = config.generalUrl.startsWith('data:') ? '' : config.generalUrl;
         await client.execute({
-          sql: `INSERT INTO wishlist (id, name, quantity, price, formatted_price, category, image, description, is_funded, is_reserved)
-                VALUES ('00000000-0000-0000-0000-000000000001', '__APP_INVITATION_POSTERS__', 1, 1, '₦1', 'Milestone Gift', ?, ?, 0, 0)
-                ON CONFLICT(id) DO UPDATE SET description = excluded.description, image = excluded.image`,
-          args: [imageUrl, payloadStr]
+          sql: `INSERT INTO wishlist (id, name, quantity, price, formatted_price, category, image, description, is_funded, is_reserved, couple_id)
+                VALUES (?, '__APP_INVITATION_POSTERS__', 1, 1, '₦1', 'Milestone Gift', ?, ?, 0, 0, ?)
+                ON CONFLICT(id) DO UPDATE SET description = excluded.description, image = excluded.image, couple_id = excluded.couple_id`,
+          args: [posterRowId, imageUrl, payloadStr, coupleId]
         });
       }
     } catch (err) {
