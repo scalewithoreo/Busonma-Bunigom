@@ -121,6 +121,22 @@ export const busonmaBunigomConfig: WeddingConfig = {
       },
     ],
     looks: [
+      // Featured Top Looks
+      {
+        id: 'cg-6',
+        src: '/assets/busonma-bunigom/Outfit Inspo/Cultural Grandeur/WhatsApp Image 2026-11-20 at 9.59.01 AM.jpeg',
+        title: 'Ceremonial Majesty & Crest',
+        category: 'Cultural Grandeur',
+        caption: 'Iconic traditional wedding silhouette adorned with royal coral accessories and textured fabric artistry.',
+      },
+      {
+        id: 'ci-1',
+        src: '/assets/busonma-bunigom/Outfit Inspo/Contemporary Igbo/WhatsApp Image 2026-11-20 at 10.01.31 AM (1).jpeg',
+        title: 'Modern Tailored Isiagu Tunic',
+        category: 'Contemporary Igbo',
+        caption: 'A fresh, sleek silhouette blending modern structured cuts with timeless Igbo motifs and clean lapel finishing.',
+      },
+
       // Cultural Grandeur
       {
         id: 'cg-1',
@@ -157,22 +173,8 @@ export const busonmaBunigomConfig: WeddingConfig = {
         category: 'Cultural Grandeur',
         caption: 'Rich velvet texture in deep tones with elaborate metallic gold embroidery, celebrating pure Igbo cultural grandeur.',
       },
-      {
-        id: 'cg-6',
-        src: '/assets/busonma-bunigom/Outfit Inspo/Cultural Grandeur/WhatsApp Image 2026-11-20 at 9.59.01 AM.jpeg',
-        title: 'Ceremonial Majesty & Crest',
-        category: 'Cultural Grandeur',
-        caption: 'Iconic traditional wedding silhouette adorned with royal coral accessories and textured fabric artistry.',
-      },
 
       // Contemporary Igbo
-      {
-        id: 'ci-1',
-        src: '/assets/busonma-bunigom/Outfit Inspo/Contemporary Igbo/WhatsApp Image 2026-11-20 at 10.01.31 AM (1).jpeg',
-        title: 'Modern Tailored Isiagu Tunic',
-        category: 'Contemporary Igbo',
-        caption: 'A fresh, sleek silhouette blending modern structured cuts with timeless Igbo motifs and clean lapel finishing.',
-      },
       {
         id: 'ci-2',
         src: '/assets/busonma-bunigom/Outfit Inspo/Contemporary Igbo/WhatsApp Image 2026-11-20 at 10.01.31 AM (2).jpeg',
