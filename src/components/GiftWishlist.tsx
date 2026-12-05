@@ -381,9 +381,17 @@ export const GiftWishlist: FC<GiftWishlistProps> = ({ onNotify }) => {
               {/* Image */}
               <div className="relative aspect-[4/3] overflow-hidden bg-brand-cream">
                 <img
-                  src={item.image}
+                  src={item.image || '/assets/Cash.jpeg'}
                   alt={item.name}
                   loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = '1';
+                      img.src = '/assets/Cash.jpeg';
+                    }
+                  }}
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
 
@@ -568,8 +576,15 @@ export const GiftWishlist: FC<GiftWishlistProps> = ({ onNotify }) => {
                     {/* Item Snapshot with Quantity Selector */}
                     <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-white border border-brand-sand">
                       <img loading="lazy" decoding="async"
-                        src={activeItem.image}
+                        src={activeItem.image || '/assets/Cash.jpeg'}
                         alt={activeItem.name}
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallbackApplied) {
+                            img.dataset.fallbackApplied = '1';
+                            img.src = '/assets/Cash.jpeg';
+                          }
+                        }}
                         className="w-24 h-24 rounded-xl object-cover shrink-0"
                       />
                       <div className="flex-1 min-w-0 w-full">
@@ -947,8 +962,15 @@ export const GiftWishlist: FC<GiftWishlistProps> = ({ onNotify }) => {
                     {/* Item preview */}
                     <div className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-brand-sand">
                       <img loading="lazy" decoding="async"
-                        src={reminderItem.image}
+                        src={reminderItem.image || '/assets/Cash.jpeg'}
                         alt={reminderItem.name}
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallbackApplied) {
+                            img.dataset.fallbackApplied = '1';
+                            img.src = '/assets/Cash.jpeg';
+                          }
+                        }}
                         className="w-14 h-14 rounded-xl object-cover shrink-0"
                       />
                       <div className="min-w-0 flex-1">

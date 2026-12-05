@@ -18,7 +18,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 368600,
     formattedPrice: '₦368,600',
     category: 'Living & Comfort',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/16/4916591/1.jpg?6947',
+    image: '/assets/miracle-malvin/wishlist/wishlist-ac.jpg',
     description: 'Energy-saving dual inverter cooling with low generator startup capability for the couple’s home.',
   },
   {
@@ -28,7 +28,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 481525,
     formattedPrice: '₦481,525',
     category: 'Living & Comfort',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/14/4351024/1.jpg?8833',
+    image: '/assets/miracle-malvin/wishlist/wishlist-washing-machine.jpg',
     description: 'High-efficiency smart laundry washer with gentle fabric care and energy-saving cycles.',
   },
   {
@@ -38,7 +38,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 255320,
     formattedPrice: '₦255,320',
     category: 'Kitchen & Dining',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/35/497444/1.jpg?4967',
+    image: '/assets/miracle-malvin/wishlist/wishlist-deep-freezer.jpg',
     description: 'Fast-freezing chest freezer with super freeze retention for storing food and groceries.',
   },
   {
@@ -48,7 +48,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 75535,
     formattedPrice: '₦75,535',
     category: 'Kitchen & Dining',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/46/7829914/1.jpg?4116',
+    image: '/assets/miracle-malvin/wishlist/wishlist-microwave.jpg',
     description: 'Multi-stage cooking, quick defrost, and rapid reheating with sleek touch controls.',
   },
   {
@@ -58,7 +58,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 238680,
     formattedPrice: '₦238,680',
     category: 'Kitchen & Dining',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/58/0913104/6.jpg?7448',
+    image: '/assets/miracle-malvin/wishlist/wishlist-fridge.jpg',
     description: 'Frost-free double door cooling with vegetable crisper and ample door basket storage.',
   },
   {
@@ -68,7 +68,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 512500,
     formattedPrice: '₦512,500',
     category: 'Living & Comfort',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/09/4397814/1.jpg?1924',
+    image: '/assets/miracle-malvin/wishlist/wishlist-tv.jpg',
     description: 'Crystal-clear 4K HDR display with Dolby audio, Netflix, YouTube, and built-in streaming apps.',
   },
   {
@@ -78,7 +78,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 143180,
     formattedPrice: '₦143,180',
     category: 'Kitchen & Dining',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/14/8755814/1.jpg?2343',
+    image: '/assets/miracle-malvin/wishlist/wishlist-cooker.jpg',
     description: 'Multipurpose 6.0L electric pressure cooker for fast, safe, and efficient cooking.',
   },
   {
@@ -88,7 +88,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 64973,
     formattedPrice: '₦64,973',
     category: 'Kitchen & Dining',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/13/816048/1.jpg?6214',
+    image: '/assets/miracle-malvin/wishlist/wishlist-airfryer.jpg',
     description: 'Healthy guilt-free crispy frying and baking with 85% less oil and rapid air circulation.',
   },
   {
@@ -98,10 +98,9 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 33516,
     formattedPrice: '₦33,516',
     category: 'Kitchen & Dining',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/66/6698914/1.jpg?3931',
+    image: '/assets/miracle-malvin/wishlist/wishlist-juicer.jpg',
     description: 'High-yield nutrient extraction with quiet motor and wide feeder chute for fresh juices.',
   },
-
   {
     id: 'wishlist-dinner-set',
     name: '16 Pieces Ceramic Dinner Set (Plates, Cups, Bowls)',
@@ -109,7 +108,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 49850,
     formattedPrice: '₦49,850',
     category: 'Home & Bedding',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/61/0471024/1.jpg?9770',
+    image: '/assets/miracle-malvin/wishlist/wishlist-dinner-set.jpg',
     description: 'Stunning 16-piece handcrafted stoneware ceramic dinnerware set for memorable hosting.',
   },
   {
@@ -119,7 +118,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 48999,
     formattedPrice: '₦48,999',
     category: 'Home & Bedding',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/82/9194914/1.jpg?5507',
+    image: '/assets/miracle-malvin/wishlist/wishlist-plate-rack.jpg',
     description: 'Rust-proof multi-tier dish drying rack with utensil holder and drip drainage tray.',
   },
   {
@@ -129,7 +128,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 14950,
     formattedPrice: '₦14,950',
     category: 'Home & Bedding',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/30/2575914/1.jpg?8967',
+    image: '/assets/miracle-malvin/wishlist/wishlist-sheetset.jpg',
     description: 'Silky-soft breathable Egyptian cotton fitted sheets, flat sheet, and matching pillowcases.',
   },
   {
@@ -139,7 +138,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 10500000,
     formattedPrice: '₦10,500,000',
     category: 'Milestone Gift',
-    image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/2014_Toyota_RAV4_%28ASA44R_MY14%29_GX_wagon_%282015-11-14%29_02.jpg/960px-2014_Toyota_RAV4_%28ASA44R_MY14%29_GX_wagon_%282015-11-14%29_02.jpg',
+    image: '/assets/miracle-malvin/wishlist/wishlist-car.jpg',
     description: 'A grand marital gift to power the couple’s future journeys, family life, and adventures.',
   },
   {
@@ -149,7 +148,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 5000000,
     formattedPrice: '₦5,000,000',
     category: 'Milestone Gift',
-    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=500&auto=format&fit=crop',
+    image: '/assets/miracle-malvin/wishlist/wishlist-honeymoon.jpg',
     description: 'Help the couple create unforgettable memories with contributions toward their dream honeymoon getaway.',
   },
   {
@@ -159,7 +158,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 115500,
     formattedPrice: '₦115,500',
     category: 'Kitchen & Dining',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/90/2675914/1.jpg',
+    image: '/assets/miracle-malvin/wishlist/wishlist-pots.jpg',
     description: 'Premium quality non-stick pots and pans set for healthy, easy cooking and effortless cleaning.',
   },
   {
@@ -169,7 +168,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 345000,
     formattedPrice: '₦345,000',
     category: 'Living & Comfort',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/87/1599383/1.jpg',
+    image: '/assets/miracle-malvin/wishlist/wishlist-powerbox.jpg',
     description: 'Reliable high-capacity backup power station to keep essentials running during power outages.',
   },
   {
@@ -179,7 +178,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 88500,
     formattedPrice: '₦88,500',
     category: 'Living & Comfort',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/93/7026814/1.jpg',
+    image: '/assets/miracle-malvin/wishlist/wishlist-fan.jpg',
     description: 'Long-lasting rechargeable standing fan with built-in LED light and USB phone charging port.',
   },
   {
@@ -189,7 +188,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 105000,
     formattedPrice: '₦105,000',
     category: 'Kitchen & Dining',
-    image: 'https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/73/2491914/1.jpg',
+    image: '/assets/miracle-malvin/wishlist/wishlist-tabletop-cooker.jpg',
     description: 'Premium glass surface table top gas cooker with 4 high-efficiency burners for quick and easy meals.',
   },
   {
@@ -289,7 +288,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 25000,
     formattedPrice: '₦25,000',
     category: 'Home & Bedding',
-    image: '/assets/Blanket.jpg',
+    image: '/assets/blanket.jpg',
     description: 'Ultra-soft fleece blanket for warmth and comfort.',
   },
   {
@@ -309,7 +308,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 14000,
     formattedPrice: '₦14,000',
     category: 'Kitchen & Dining',
-    image: '/assets/Toaster.jpg',
+    image: '/assets/toaster.jpg',
     description: 'Modern electric toaster for quick and even browning.',
   },
   {
@@ -329,7 +328,7 @@ export const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
     price: 116800,
     formattedPrice: '₦116,800',
     category: 'Living & Comfort',
-    image: 'https://ng.jumia.is/unsafe/fit-in/680x680/filters:fill(white)/product/41/4335104/1.jpg',
+    image: '/assets/miracle-malvin/wishlist/wishlist-ergonomic-chair.jpg',
     description: 'High back ergonomic mesh office chair with adjustable headrest and lumbar support for the home office.',
   },
 ];
