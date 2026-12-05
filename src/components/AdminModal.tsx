@@ -493,26 +493,107 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
   const [creatorFilter, setCreatorFilter] = useState<string>('all');
   const [rsvpAttendanceFilter, setRsvpAttendanceFilter] = useState<'all' | 'attending' | 'declined'>('all');
 
+  const normalizeName = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+
+  const creatorRolesList = useMemo(
+    () => wedding.admin.roles.filter(r => r.accessPoint !== 'coordinator'),
+    [wedding.admin.roles]
+  );
+
+  const roleLabelMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    wedding.admin.roles.forEach(r => {
+      map[r.role] = r.label.split('(')[0].trim();
+    });
+    return map;
+  }, [wedding.admin.roles]);
+
+  const resolveRsvpCreator = useMemo(() => {
+    const usedByMap = new Map<string, InviteCode>();
+    codes.forEach(c => {
+      if (c.is_used && c.used_by) {
+        const key = normalizeName(c.used_by);
+        if (!usedByMap.has(key)) usedByMap.set(key, c);
+      }
+    });
+
+    return (rsvp: RsvpSubmission): { creatorId: string | null; creatorLabel: string; codeObj: InviteCode | undefined } => {
+      const fullName = normalizeName(`${rsvp.firstName} ${rsvp.lastName}`);
+      let matchingCode = usedByMap.get(fullName);
+
+      if (!matchingCode) {
+        matchingCode = codes.find(
+          c => c.is_used && c.assigned_to && normalizeName(c.assigned_to) === fullName
+        );
+      }
+
+      if (matchingCode?.created_by) {
+        const cid = matchingCode.created_by;
+        return {
+          creatorId: cid,
+          creatorLabel: roleLabelMap[cid] || cid,
+          codeObj: matchingCode
+        };
+      }
+
+      if (rsvp.relation) {
+        const relNorm = normalizeName(rsvp.relation);
+        const matchedRole = creatorRolesList.find(
+          r =>
+            normalizeName(r.role) === relNorm ||
+            normalizeName(r.label.split('(')[0]) === relNorm ||
+            (r.relationFilter && normalizeName(r.relationFilter) === relNorm)
+        );
+        if (matchedRole) {
+          return {
+            creatorId: matchedRole.role,
+            creatorLabel: matchedRole.label.split('(')[0].trim(),
+            codeObj: undefined
+          };
+        }
+      }
+
+      return { creatorId: null, creatorLabel: 'Direct / Unassigned', codeObj: undefined };
+    };
+  }, [codes, creatorRolesList, roleLabelMap]);
+
+  const creatorGuestStats = useMemo(() => {
+    return creatorRolesList.map(r => {
+      const creatorRsvps = rsvps.filter(rsvp => resolveRsvpCreator(rsvp).creatorId === r.role);
+      const attending = creatorRsvps.filter(rsvp => rsvp.attendance === 'yes').length;
+      const declined = creatorRsvps.filter(rsvp => rsvp.attendance === 'no').length;
+      const creatorCodes = codes.filter(c => c.created_by === r.role);
+      const usedCodes = creatorCodes.filter(c => c.is_used).length;
+      return {
+        role: r.role,
+        label: r.label.split('(')[0].trim(),
+        accessPoint: r.accessPoint,
+        codeLimit: r.codeLimit,
+        attending,
+        declined,
+        totalRsvps: creatorRsvps.length,
+        totalCodes: creatorCodes.length,
+        usedCodes
+      };
+    });
+  }, [creatorRolesList, rsvps, codes, resolveRsvpCreator]);
+
   const rsvpCounts = useMemo(() => {
     let base = rsvps;
-    if (isSuperAdmin && creatorFilter !== 'all') {
-      const creatorCodes = codes.filter(c => c.created_by === creatorFilter && c.is_used && c.used_by);
-      const usedNames = creatorCodes.map(c => c.used_by!.trim().toLowerCase());
-      base = base.filter(r => usedNames.includes((r.firstName.trim() + ' ' + r.lastName.trim()).toLowerCase()));
+    if ((isSuperAdmin || isCoordinator) && creatorFilter !== 'all') {
+      base = base.filter(r => resolveRsvpCreator(r).creatorId === creatorFilter);
     }
     const attending = base.filter(r => r.attendance === 'yes').length;
     const declined = base.filter(r => r.attendance === 'no').length;
     const checkedIn = base.filter(r => r.isCheckedIn).length;
     const total = base.length;
     return { attending, declined, checkedIn, total };
-  }, [rsvps, creatorFilter, isSuperAdmin, codes]);
+  }, [rsvps, creatorFilter, isSuperAdmin, isCoordinator, resolveRsvpCreator]);
 
   const filteredRsvps = useMemo(() => {
     let result = rsvps;
-    if (isSuperAdmin && creatorFilter !== 'all') {
-      const creatorCodes = codes.filter(c => c.created_by === creatorFilter && c.is_used && c.used_by);
-      const usedNames = creatorCodes.map(c => c.used_by!.trim().toLowerCase());
-      result = result.filter(r => usedNames.includes((r.firstName.trim() + ' ' + r.lastName.trim()).toLowerCase()));
+    if ((isSuperAdmin || isCoordinator) && creatorFilter !== 'all') {
+      result = result.filter(r => resolveRsvpCreator(r).creatorId === creatorFilter);
     }
     if (rsvpAttendanceFilter === 'attending') {
       result = result.filter(r => r.attendance === 'yes');
@@ -521,15 +602,19 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
     }
     if (guestSearchQuery.trim()) {
       const q = guestSearchQuery.trim().toLowerCase();
-      result = result.filter(r => 
-        (r.firstName + ' ' + r.lastName).toLowerCase().includes(q) ||
-        (r.email && r.email.toLowerCase().includes(q)) ||
-        (r.message && r.message.toLowerCase().includes(q)) ||
-        (r.selectedDate && r.selectedDate.toLowerCase().includes(q))
-      );
+      result = result.filter(r => {
+        const creatorInfo = resolveRsvpCreator(r);
+        return (
+          (r.firstName + ' ' + r.lastName).toLowerCase().includes(q) ||
+          (r.email && r.email.toLowerCase().includes(q)) ||
+          (r.message && r.message.toLowerCase().includes(q)) ||
+          (r.selectedDate && r.selectedDate.toLowerCase().includes(q)) ||
+          creatorInfo.creatorLabel.toLowerCase().includes(q)
+        );
+      });
     }
     return result;
-  }, [rsvps, creatorFilter, isSuperAdmin, codes, rsvpAttendanceFilter, guestSearchQuery]);
+  }, [rsvps, creatorFilter, isSuperAdmin, isCoordinator, resolveRsvpCreator, rsvpAttendanceFilter, guestSearchQuery]);
 
   const [codeStatusFilter, setCodeStatusFilter] = useState<'all' | 'available' | 'shared' | 'used'>('all');
 
@@ -1471,6 +1556,70 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                   </button>
                 </div>
 
+                {/* Guests by Creator Breakdown (Undeniable per-creator tracking) */}
+                {(isSuperAdmin || isCoordinator) && creatorGuestStats.length > 0 && (
+                  <div className="bg-white rounded-2xl sm:rounded-3xl shadow-sm p-4 sm:p-6 border border-brand-sand/30">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <div>
+                        <p className="text-[10px] sm:text-xs uppercase tracking-widest text-brand-goldDark font-bold">Creator Guest Tracker</p>
+                        <h3 className="font-serif text-lg sm:text-xl text-brand-espresso">Guests by Creator</h3>
+                      </div>
+                      {creatorFilter !== 'all' && (
+                        <button
+                          onClick={() => setCreatorFilter('all')}
+                          className="text-xs font-sans font-bold uppercase tracking-wider px-3 py-1.5 rounded-xl bg-brand-sand/30 text-brand-espresso hover:bg-brand-sand/60 transition-colors"
+                        >
+                          Show All Creators ({rsvps.length})
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                      {creatorGuestStats.map((stat) => {
+                        const isSelected = creatorFilter === stat.role;
+                        return (
+                          <button
+                            key={stat.role}
+                            onClick={() => setCreatorFilter(isSelected ? 'all' : stat.role)}
+                            className={`text-left p-3.5 sm:p-4 rounded-2xl border transition-all ${
+                              isSelected
+                                ? 'bg-brand-espresso text-brand-ivory border-brand-espresso shadow-md ring-2 ring-brand-gold/40'
+                                : 'bg-brand-ivory/70 text-brand-espresso border-brand-sand/40 hover:border-brand-gold/60 hover:bg-brand-cream/40'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className={`text-xs font-sans font-bold truncate ${isSelected ? 'text-brand-goldLight' : 'text-brand-espresso'}`}>
+                                {stat.label}
+                              </span>
+                              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                isSelected
+                                  ? 'bg-brand-gold/25 text-brand-goldLight'
+                                  : stat.attending > 0
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-brand-sand/40 text-brand-muted'
+                              }`}>
+                                {stat.totalRsvps} RSVP{stat.totalRsvps === 1 ? '' : 's'}
+                              </span>
+                            </div>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className={`text-2xl sm:text-3xl font-sans font-bold ${isSelected ? 'text-white' : 'text-emerald-700'}`}>
+                                {stat.attending}
+                              </span>
+                              <span className={`text-[11px] font-sans ${isSelected ? 'text-brand-ivory/80' : 'text-brand-muted'}`}>
+                                attending{stat.declined > 0 ? ` · ${stat.declined} declined` : ''}
+                              </span>
+                            </div>
+                            <p className={`text-[10px] font-mono mt-1.5 ${isSelected ? 'text-brand-goldLight/80' : 'text-brand-muted'}`}>
+                              {stat.codeLimit
+                                ? `${stat.totalCodes}/${stat.codeLimit} codes · ${stat.usedCodes} used`
+                                : `${stat.totalCodes} code${stat.totalCodes === 1 ? '' : 's'} · ${stat.usedCodes} used`}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* RSVP Actions & Table */}
                 <div className="bg-white rounded-3xl shadow-sm overflow-hidden flex flex-col">
                   {/* Table Header & Actions */}
@@ -1501,45 +1650,32 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                           )}
                         </div>
 
-                        {/* Creator Filter for Super Admin (Miracle & Malvin and added family admins, excluding coordinators) */}
-                        {isSuperAdmin && (
+                        {/* Creator Filter for Super Admin & Coordinator */}
+                        {(isSuperAdmin || isCoordinator) && (
                           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                             <div className="flex items-center gap-1.5 px-3 py-2 bg-brand-sand/30 rounded-xl text-brand-muted text-xs font-bold uppercase tracking-wider mr-2">
                               <Filter className="w-3.5 h-3.5" /> Creator
                             </div>
-                          {(() => {
-                            const getCreatorRsvpCount = (creatorId: string): number => {
-                              if (creatorId === 'all') return rsvps.length;
-                              const creatorCodes = codes.filter(c => c.created_by === creatorId && c.is_used && c.used_by);
-                              const usedNames = creatorCodes.map(c => c.used_by!.trim().toLowerCase());
-                              return rsvps.filter(r => usedNames.includes((r.firstName.trim() + ' ' + r.lastName.trim()).toLowerCase())).length;
-                            };
-
-                            return [
-                              { id: 'all', label: 'All' },
-                              ...wedding.admin.roles
-                                .filter(r => r.accessPoint !== 'coordinator')
-                                .map(r => ({
-                                  id: r.role,
-                                  label: r.label.split('(')[0].trim()
-                                }))
-                            ].map((f) => {
-                              const count = getCreatorRsvpCount(f.id);
-                              return (
-                                <button
-                                  key={f.id}
-                                  onClick={() => setCreatorFilter(f.id)}
-                                  className={`px-4 py-2 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all border ${
-                                    creatorFilter === f.id 
-                                      ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-md' 
-                                      : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/30 hover:border-brand-sand'
-                                  }`}
-                                >
-                                  {f.label} ({count})
-                                </button>
-                              );
-                            });
-                          })()}
+                          {[
+                            { id: 'all', label: 'All', count: rsvps.length },
+                            ...creatorGuestStats.map(s => ({
+                              id: s.role,
+                              label: s.label,
+                              count: s.totalRsvps
+                            }))
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              onClick={() => setCreatorFilter(f.id)}
+                              className={`px-4 py-2 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all border ${
+                                creatorFilter === f.id 
+                                  ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-md' 
+                                  : 'bg-white text-brand-muted border-brand-sand/50 hover:bg-brand-sand/30 hover:border-brand-sand'
+                              }`}
+                            >
+                              {f.label} ({f.count})
+                            </button>
+                          ))}
                           </div>
                         )}
                       </div>
@@ -1556,34 +1692,30 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                           const XLSX = await import('xlsx');
                           const wb = XLSX.utils.book_new();
                           
-                          const formatData = (data: typeof rsvps) => data.map(r => ({
-                            'First Name': r.firstName,
-                            'Last Name': r.lastName,
-                            'Attendance': r.attendance === 'yes' ? 'Attending' : 'Declined',
-                            'Checked In': r.isCheckedIn ? 'Yes' : 'No',
-                            'Check-In Time': r.checkedInAt ? new Date(r.checkedInAt).toLocaleTimeString() : '',
-                            'Selected Date': r.selectedDate || (r.attendingDates ? r.attendingDates.join(' & ') : (r.attendance === 'yes' ? 'Both Dates' : 'N/A')),
-                            'Email': r.email || '',
-                            'Message': r.message || '',
-                            'Submitted At': new Date(r.submittedAt).toLocaleString()
-                          }));
+                          const formatData = (data: typeof rsvps) => data.map(r => {
+                            const creatorInfo = resolveRsvpCreator(r);
+                            return {
+                              'First Name': r.firstName,
+                              'Last Name': r.lastName,
+                              'Invited By': creatorInfo.creatorLabel,
+                              'Invite Code': creatorInfo.codeObj?.code || '',
+                              'Attendance': r.attendance === 'yes' ? 'Attending' : 'Declined',
+                              'Checked In': r.isCheckedIn ? 'Yes' : 'No',
+                              'Check-In Time': r.checkedInAt ? new Date(r.checkedInAt).toLocaleTimeString() : '',
+                              'Selected Date': r.selectedDate || (r.attendingDates ? r.attendingDates.join(' & ') : (r.attendance === 'yes' ? 'Both Dates' : 'N/A')),
+                              'Email': r.email || '',
+                              'Message': r.message || '',
+                              'Submitted At': new Date(r.submittedAt).toLocaleString()
+                            };
+                          });
 
                           if (isSuperAdmin || isCoordinator) {
-                            const roles = wedding.admin.roles.map(r => r.role);
-                            const roleLabels: Record<string, string> = wedding.admin.roles.reduce((acc, r) => {
-                              acc[r.role] = r.label.split('(')[0].trim();
-                              return acc;
-                            }, {} as Record<string, string>);
-                            
-                            // Add a sheet for each creator
-                            roles.forEach(creatorRole => {
-                              const creatorCodes = codes.filter(c => c.created_by === creatorRole && c.is_used && c.used_by);
-                              const usedNames = creatorCodes.map(c => c.used_by!.trim().toLowerCase());
-                              const roleRsvps = rsvps.filter(r => usedNames.includes(`${r.firstName.trim()} ${r.lastName.trim()}`.toLowerCase()));
-                              
+                            creatorRolesList.forEach(creatorRole => {
+                              const roleRsvps = rsvps.filter(r => resolveRsvpCreator(r).creatorId === creatorRole.role);
                               if (roleRsvps.length > 0) {
                                 const ws = XLSX.utils.json_to_sheet(formatData(roleRsvps));
-                                XLSX.utils.book_append_sheet(wb, ws, roleLabels[creatorRole]);
+                                const sheetName = creatorRole.label.split('(')[0].trim().slice(0, 31);
+                                XLSX.utils.book_append_sheet(wb, ws, sheetName);
                               }
                             });
                             
@@ -1613,6 +1745,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                         <tr className="bg-brand-cream/30 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans text-brand-muted border-b border-brand-sand/30">
                           <th className="p-3 sm:p-5 font-semibold w-12 sm:w-16 text-center text-brand-muted">#</th>
                           <th className="p-3 sm:p-5 font-semibold">Guest Name</th>
+                          <th className="p-3 sm:p-5 font-semibold">Invited By</th>
                           <th className="p-3 sm:p-5 font-semibold">Status</th>
                           <th className="p-3 sm:p-5 font-semibold">Day-Of Check-In</th>
                           <th className="p-3 sm:p-5 font-semibold">Contact / Message</th>
@@ -1623,18 +1756,32 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                       <tbody className="text-xs sm:text-sm font-sans text-brand-espresso">
                         {filteredRsvps.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="p-8 sm:p-12 text-center text-brand-muted text-sm sm:text-base">
+                            <td colSpan={8} className="p-8 sm:p-12 text-center text-brand-muted text-sm sm:text-base">
                               {rsvps.length > 0 ? 'No guests found for this filter.' : 'No RSVPs received yet.'}
                             </td>
                           </tr>
                         ) : (
-                          filteredRsvps.map((rsvp, index) => (
+                          filteredRsvps.map((rsvp, index) => {
+                            const creatorInfo = resolveRsvpCreator(rsvp);
+                            return (
                             <tr key={rsvp.id} className="border-b border-brand-sand/30 hover:bg-brand-cream/20 transition-colors">
                               <td className="p-3 sm:p-5 text-center text-brand-muted/70 font-mono text-xs">
                                 {index + 1}
                               </td>
                               <td className="p-3 sm:p-5 font-semibold whitespace-nowrap text-sm sm:text-base">
                                 {rsvp.firstName} {rsvp.lastName}
+                              </td>
+                              <td className="p-3 sm:p-5 whitespace-nowrap">
+                                <div className="flex flex-col items-start gap-1">
+                                  <span className="px-2.5 py-1 rounded-lg text-[11px] font-sans font-bold bg-brand-espresso/10 text-brand-espresso border border-brand-sand/50">
+                                    {creatorInfo.creatorLabel}
+                                  </span>
+                                  {creatorInfo.codeObj && (
+                                    <span className="text-[10px] font-mono text-brand-muted">
+                                      Code #{creatorInfo.codeObj.code}
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="p-3 sm:p-5">
                                 <div className="flex flex-col items-start gap-1.5">
@@ -1689,8 +1836,7 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                               </td>
                               <td className="p-3 sm:p-5 text-right whitespace-nowrap">
                                 {(() => {
-                                  const guestFullName = `${rsvp.firstName.trim()} ${rsvp.lastName.trim()}`.toLowerCase();
-                                  const matchingCode = codes.find(c => c.is_used && c.used_by && c.used_by.trim().toLowerCase() === guestFullName);
+                                  const matchingCode = creatorInfo.codeObj;
                                   if (isCoordinator) {
                                     return (
                                       <div className="text-right text-xs text-brand-muted font-mono">
@@ -1721,7 +1867,8 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
                                 })()}
                               </td>
                             </tr>
-                          ))
+                          );
+                          })
                         )}
                       </tbody>
                     </table>
