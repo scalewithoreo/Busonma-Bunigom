@@ -3,6 +3,7 @@ import { AdminRoleConfig } from '../types/wedding';
 import { supabase } from './supabase';
 import { isTursoConfigured, getTursoClient } from './turso';
 import { INITIAL_WISHLIST_ITEMS } from '../data/wishlistData';
+import { COUPLE_CONFIGS, DEFAULT_COUPLE_ID, resolveCoupleId } from '../config/couples';
 
 const USER_RSVP_KEY = 'mm_user_active_rsvp';
 const REMINDERS_STORAGE_KEY = 'mm_wedding_gift_reminders';
@@ -15,24 +16,40 @@ const MM_DB_RESERVATIONS = 'mm_db_reservations';
 const MM_DB_WISHLIST = 'mm_db_wishlist';
 
 /**
- * Resolves the active couple ID ('busonma-bunigom' | 'miracle-malvin') so every
- * Turso query and localStorage cache is 100% isolated per couple.
+ * Resolves the active couple ID ('busonma-bunigom' | 'miracle-malvin') using
+ * the EXACT same single-source-of-truth logic as WeddingContext.tsx so the UI
+ * and Turso/localStorage queries can NEVER disagree on any custom domain.
  */
 export function getActiveCoupleId(): string {
   if (typeof window !== 'undefined') {
+    // 1. Explicit ?couple= query param
     try {
       const params = new URLSearchParams(window.location.search);
-      const q = (params.get('couple') || '').toLowerCase();
-      if (q.includes('busonma') || q.includes('bunigom')) return 'busonma-bunigom';
-      if (q.includes('miracle') || q.includes('malvin')) return 'miracle-malvin';
+      const q = params.get('couple');
+      if (q) return resolveCoupleId(q);
     } catch {}
-    const host = (window.location.hostname || '').toLowerCase();
-    if (host.includes('busonma') || host.includes('bunigom')) return 'busonma-bunigom';
-    if (host.includes('miracle') || host.includes('malvin')) return 'miracle-malvin';
+
+    // 2. Hostname domain / keyword detection
+    try {
+      const host = (window.location.hostname || '').toLowerCase();
+      if (host) {
+        const resolvedFromHost = resolveCoupleId(host);
+        if (resolvedFromHost !== DEFAULT_COUPLE_ID) {
+          return resolvedFromHost;
+        }
+      }
+    } catch {}
+
+    // 3. Stored couple preference (only if valid)
+    try {
+      const stored = localStorage.getItem('active_wedding_couple');
+      if (stored && COUPLE_CONFIGS[stored]) {
+        return stored;
+      }
+    } catch {}
   }
-  const envDefault = String(import.meta.env.VITE_DEFAULT_COUPLE || '').toLowerCase();
-  if (envDefault.includes('busonma') || envDefault.includes('bunigom')) return 'busonma-bunigom';
-  return 'miracle-malvin';
+
+  return DEFAULT_COUPLE_ID;
 }
 
 function scopeLocalKey(key: string): string {
