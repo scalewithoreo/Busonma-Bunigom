@@ -109,7 +109,7 @@ export const Gallery: FC = () => {
                       setSelectedCategory(cat);
                       setActiveIndex(null);
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 sm:px-5 sm:py-2.5 rounded-full text-[10px] sm:text-xs font-sans font-bold uppercase tracking-[0.08em] sm:tracking-[0.16em] whitespace-nowrap shrink-0 transition-all ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-5 sm:py-2.5 rounded-full text-[10px] sm:text-xs font-sans font-bold uppercase tracking-[0.06em] sm:tracking-[0.16em] whitespace-nowrap shrink-0 transition-all ${
                       isActive
                         ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
                         : 'text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/25'
