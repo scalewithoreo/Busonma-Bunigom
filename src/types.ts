@@ -34,6 +34,8 @@ export interface GalleryPhoto {
   alt: string;
   caption: string;
   featured?: boolean;
+  category?: string;
+  objectPosition?: string;
 }
 
 export interface WishlistItem {
