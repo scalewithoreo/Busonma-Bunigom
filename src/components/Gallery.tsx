@@ -13,17 +13,17 @@ export const Gallery: FC = () => {
     return unique;
   }, [allPhotos]);
 
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => categories[0] || 'All');
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
-    setSelectedCategory('All');
+    setSelectedCategory(categories[0] || 'All');
     setActiveIndex(null);
-  }, [wedding.id]);
+  }, [wedding.id, categories]);
 
   const photos = useMemo(() => {
-    if (selectedCategory === 'All' || categories.length === 0) return allPhotos;
+    if (categories.length === 0 || selectedCategory === 'All') return allPhotos;
     return allPhotos.filter(p => p.category === selectedCategory);
   }, [allPhotos, selectedCategory, categories.length]);
 
@@ -95,12 +95,11 @@ export const Gallery: FC = () => {
         {/* Sleek Single-Row Editorial Chapter Filter Bar */}
         {categories.length > 1 && (
           <div className="flex justify-center mb-8 sm:mb-12">
-            <div className="inline-flex items-center gap-1 p-1 sm:p-1.5 rounded-full bg-white/90 border border-brand-sand/70 shadow-sm max-w-full overflow-x-auto no-scrollbar">
-              {['All', ...categories].map((cat) => {
-                const count = cat === 'All' ? allPhotos.length : allPhotos.filter(p => p.category === cat).length;
+            <div className="inline-flex items-center gap-1 p-1 sm:p-1.5 rounded-full bg-white/90 border border-brand-sand/70 shadow-sm max-w-full">
+              {categories.map((cat) => {
+                const count = allPhotos.filter(p => p.category === cat).length;
                 const isActive = selectedCategory === cat;
-                const shortLabel = cat === 'All' ? 'All' : cat === 'The Proposal' ? 'Proposal' : cat;
-                const fullLabel = cat === 'All' ? 'All Moments' : cat;
+                const shortLabel = cat === 'The Proposal' ? 'Proposal' : cat;
                 return (
                   <button
                     key={cat}
@@ -109,7 +108,7 @@ export const Gallery: FC = () => {
                       setSelectedCategory(cat);
                       setActiveIndex(null);
                     }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-5 sm:py-2.5 rounded-full text-[10px] sm:text-xs font-sans font-bold uppercase tracking-[0.06em] sm:tracking-[0.16em] whitespace-nowrap shrink-0 transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 sm:px-5 sm:py-2.5 rounded-full text-[10px] sm:text-xs font-sans font-bold uppercase tracking-[0.06em] sm:tracking-[0.16em] whitespace-nowrap shrink-0 transition-all ${
                       isActive
                         ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
                         : 'text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/25'
@@ -117,7 +116,7 @@ export const Gallery: FC = () => {
                   >
                     {cat === 'The Proposal' && <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-brand-gold shrink-0" />}
                     <span className="sm:hidden">{shortLabel}</span>
-                    <span className="hidden sm:inline">{fullLabel}</span>
+                    <span className="hidden sm:inline">{cat}</span>
                     <span className={`text-[9px] sm:text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
                       isActive ? 'bg-brand-gold/25 text-brand-goldLight' : 'bg-brand-sand/40 text-brand-muted'
                     }`}>
