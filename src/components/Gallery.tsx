@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, FC } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, FC } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight, Maximize2, Sparkles } from 'lucide-react';
 import { GalleryPhoto } from '../types';
@@ -15,6 +15,7 @@ export const Gallery: FC = () => {
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setSelectedCategory('All');
@@ -65,15 +66,15 @@ export const Gallery: FC = () => {
   };
 
   return (
-    <section id="gallery" className="py-24 sm:py-32 px-4 sm:px-6 bg-brand-ivory relative">
+    <section id="gallery" className="py-16 sm:py-28 px-4 sm:px-6 bg-brand-ivory relative">
       <div className="max-w-6xl mx-auto">
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+        <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-12">
           <motion.p
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-xs uppercase tracking-[0.3em] font-sans font-semibold text-brand-goldDark mb-3"
+            className="text-[11px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.3em] font-sans font-semibold text-brand-goldDark mb-2.5 sm:mb-3"
           >
             Memories in the Making
           </motion.p>
@@ -86,40 +87,46 @@ export const Gallery: FC = () => {
           >
             Moments of Us
           </motion.h2>
-          <p className="font-serif italic text-brand-muted text-[17px] sm:text-lg mt-2">
+          <p className="font-serif italic text-brand-muted text-[16px] sm:text-lg mt-2">
             A glimpse into our love and laughter
           </p>
         </div>
 
-        {/* Editorial Chapter Filter Pills (when gallery has chapters like Pre-Wedding & The Proposal) */}
+        {/* Sleek Single-Row Editorial Chapter Filter Bar */}
         {categories.length > 1 && (
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-10 sm:mb-14">
-            {['All', ...categories].map((cat) => {
-              const count = cat === 'All' ? allPhotos.length : allPhotos.filter(p => p.category === cat).length;
-              const isActive = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  onClick={() => {
-                    setSelectedCategory(cat);
-                    setActiveIndex(null);
-                  }}
-                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-sans font-bold uppercase tracking-[0.18em] transition-all border ${
-                    isActive
-                      ? 'bg-brand-espresso text-brand-goldLight border-brand-espresso shadow-md'
-                      : 'bg-white/80 text-brand-muted border-brand-sand/70 hover:border-brand-gold/70 hover:text-brand-espresso'
-                  }`}
-                >
-                  {cat === 'The Proposal' && <Sparkles className="w-3.5 h-3.5 text-brand-gold" />}
-                  <span>{cat === 'All' ? 'All Moments' : cat}</span>
-                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
-                    isActive ? 'bg-brand-gold/20 text-brand-goldLight' : 'bg-brand-sand/40 text-brand-muted'
-                  }`}>
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="flex justify-center mb-8 sm:mb-12">
+            <div className="inline-flex items-center gap-1 p-1 sm:p-1.5 rounded-full bg-white/90 border border-brand-sand/70 shadow-sm max-w-full overflow-x-auto no-scrollbar">
+              {['All', ...categories].map((cat) => {
+                const count = cat === 'All' ? allPhotos.length : allPhotos.filter(p => p.category === cat).length;
+                const isActive = selectedCategory === cat;
+                const shortLabel = cat === 'All' ? 'All' : cat === 'The Proposal' ? 'Proposal' : cat;
+                const fullLabel = cat === 'All' ? 'All Moments' : cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      setActiveIndex(null);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 sm:px-5 sm:py-2.5 rounded-full text-[10px] sm:text-xs font-sans font-bold uppercase tracking-[0.08em] sm:tracking-[0.16em] whitespace-nowrap shrink-0 transition-all ${
+                      isActive
+                        ? 'bg-brand-espresso text-brand-goldLight shadow-sm'
+                        : 'text-brand-muted hover:text-brand-espresso hover:bg-brand-sand/25'
+                    }`}
+                  >
+                    {cat === 'The Proposal' && <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-brand-gold shrink-0" />}
+                    <span className="sm:hidden">{shortLabel}</span>
+                    <span className="hidden sm:inline">{fullLabel}</span>
+                    <span className={`text-[9px] sm:text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                      isActive ? 'bg-brand-gold/25 text-brand-goldLight' : 'bg-brand-sand/40 text-brand-muted'
+                    }`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -215,7 +222,7 @@ export const Gallery: FC = () => {
         </div>
       </div>
 
-      {/* Lightbox Modal */}
+      {/* Lightbox Modal (with touch swipe support on mobile) */}
       <AnimatePresence>
         {activeIndex !== null && photos[activeIndex] && (
           <motion.div
@@ -223,39 +230,52 @@ export const Gallery: FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setActiveIndex(null)}
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+              const delta = endX - touchStartX.current;
+              touchStartX.current = null;
+              if (Math.abs(delta) > 45) {
+                if (delta < 0) handleNext();
+                else handlePrev();
+              }
+            }}
             className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
           >
             {/* Close Button */}
             <button
               onClick={() => setActiveIndex(null)}
-              className="absolute top-6 right-6 z-50 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 p-2.5 sm:p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
               aria-label="Close Lightbox"
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
 
             {/* Prev Button */}
             <button
               onClick={(e) => { e.stopPropagation(); handlePrev(); }}
-              className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-50 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+              className="absolute left-2 sm:left-8 top-1/2 -translate-y-1/2 z-50 p-2 sm:p-3 rounded-full bg-black/45 sm:bg-white/10 hover:bg-white/20 text-white transition-colors"
               aria-label="Previous image"
             >
-              <ChevronLeft className="w-6 h-6" />
+              <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
 
             {/* Next Button */}
             <button
               onClick={(e) => { e.stopPropagation(); handleNext(); }}
-              className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-50 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+              className="absolute right-2 sm:right-8 top-1/2 -translate-y-1/2 z-50 p-2 sm:p-3 rounded-full bg-black/45 sm:bg-white/10 hover:bg-white/20 text-white transition-colors"
               aria-label="Next image"
             >
-              <ChevronRight className="w-6 h-6" />
+              <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
 
             {/* Active Image Content */}
             <div
               onClick={(e) => e.stopPropagation()}
-              className="max-w-4xl max-h-[85vh] flex flex-col items-center justify-center"
+              className="max-w-4xl w-full max-h-[85vh] flex flex-col items-center justify-center"
             >
               <motion.img
                 key={photos[activeIndex].src}
@@ -265,7 +285,7 @@ export const Gallery: FC = () => {
                 transition={{ duration: 0.3 }}
                 src={photos[activeIndex].src}
                 alt={photos[activeIndex].alt}
-                className="max-w-full max-h-[72vh] object-contain rounded-2xl shadow-2xl"
+                className="max-w-full max-h-[68vh] sm:max-h-[72vh] object-contain rounded-2xl shadow-2xl"
               />
               <div className="text-center mt-4 px-4">
                 {photos[activeIndex].category && (
@@ -273,10 +293,10 @@ export const Gallery: FC = () => {
                     {photos[activeIndex].category}
                   </p>
                 )}
-                <p className="font-serif italic text-lg sm:text-xl text-brand-cream">
+                <p className="font-serif italic text-base sm:text-xl text-brand-cream">
                   {photos[activeIndex].caption}
                 </p>
-                <p className="text-xs uppercase tracking-widest text-brand-gold mt-1 font-sans">
+                <p className="text-[11px] sm:text-xs uppercase tracking-widest text-brand-gold mt-1 font-sans">
                   {activeIndex + 1} of {photos.length}
                 </p>
               </div>
