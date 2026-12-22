@@ -1641,6 +1641,23 @@ function getScopedPosterRowId(): string {
   return `__POSTERS_${getActiveCoupleId()}__`;
 }
 
+export function getDefaultPostersForActiveCouple(): InvitationPostersConfig {
+  const isBusonma = getActiveCoupleId() === 'busonma-bunigom';
+  const msgs = isBusonma ? DEFAULT_INVITATION_MESSAGES_BUSONMA : DEFAULT_INVITATION_MESSAGES_MIRACLE;
+  return {
+    generalUrl: '',
+    familyVipUrl: '',
+    generalUpdatedAt: undefined,
+    familyVipUpdatedAt: undefined,
+    generalMessage: msgs.general,
+    familyVipMessage: msgs.familyVip,
+    generalMessageUpdatedAt: 'Default Template',
+    familyVipMessageUpdatedAt: 'Default Template',
+    includeGeneralPoster: true,
+    includeFamilyVipPoster: true
+  };
+}
+
 export const DEFAULT_POSTERS: InvitationPostersConfig = {
   generalUrl: '',
   familyVipUrl: '',
@@ -1655,68 +1672,62 @@ export const DEFAULT_POSTERS: InvitationPostersConfig = {
 };
 
 export function getLocalInvitationPosters(): InvitationPostersConfig {
+  const defaults = getDefaultPostersForActiveCouple();
   try {
     const posterKey = getScopedPosterLocalKey();
     const raw = localStorage.getItem(posterKey);
-    if (!raw) return DEFAULT_POSTERS;
+    if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     const isLegacy = parsed.generalUrl?.includes('invitation.png') || parsed.familyVipUrl?.includes('Main IV.png');
     if (isLegacy) {
       localStorage.removeItem(posterKey);
-      return DEFAULT_POSTERS;
+      return defaults;
     }
     return {
       generalUrl: parsed.generalUrl || '',
       familyVipUrl: parsed.familyVipUrl || '',
       generalUpdatedAt: parsed.generalUpdatedAt,
       familyVipUpdatedAt: parsed.familyVipUpdatedAt,
-      generalMessage: parsed.generalMessage || DEFAULT_POSTERS.generalMessage,
-      familyVipMessage: parsed.familyVipMessage || DEFAULT_POSTERS.familyVipMessage,
-      generalMessageUpdatedAt: parsed.generalMessageUpdatedAt || DEFAULT_POSTERS.generalMessageUpdatedAt,
-      familyVipMessageUpdatedAt: parsed.familyVipMessageUpdatedAt || DEFAULT_POSTERS.familyVipMessageUpdatedAt,
+      generalMessage: parsed.generalMessage || defaults.generalMessage,
+      familyVipMessage: parsed.familyVipMessage || defaults.familyVipMessage,
+      generalMessageUpdatedAt: parsed.generalMessageUpdatedAt || defaults.generalMessageUpdatedAt,
+      familyVipMessageUpdatedAt: parsed.familyVipMessageUpdatedAt || defaults.familyVipMessageUpdatedAt,
       includeGeneralPoster: parsed.includeGeneralPoster !== false,
       includeFamilyVipPoster: parsed.includeFamilyVipPoster !== false
     };
   } catch {
-    return DEFAULT_POSTERS;
+    return defaults;
   }
 }
 
 export async function getStoredInvitationPosters(): Promise<InvitationPostersConfig> {
+  const defaults = getDefaultPostersForActiveCouple();
   if (isTursoConfigured()) {
     try {
       const client = getTursoClient();
       if (client) {
-        const coupleId = getActiveCoupleId();
         const posterRowId = getScopedPosterRowId();
         const posterKey = getScopedPosterLocalKey();
-        let res = await client.execute({
+        const res = await client.execute({
           sql: 'SELECT description FROM wishlist WHERE id = ? LIMIT 1',
           args: [posterRowId]
         });
-        // Fallback to legacy Miracle & Malvin poster row only when viewing miracle-malvin
-        if (res.rows.length === 0 && coupleId === 'miracle-malvin') {
-          res = await client.execute({
-            sql: "SELECT description FROM wishlist WHERE id = '00000000-0000-0000-0000-000000000001' LIMIT 1",
-            args: []
-          });
-        }
         if (res.rows.length > 0 && res.rows[0].description) {
           const parsed = JSON.parse(String(res.rows[0].description));
           const isLegacy = parsed.generalUrl?.includes('invitation.png') || parsed.familyVipUrl?.includes('Main IV.png');
           if (isLegacy) {
             localStorage.removeItem(posterKey);
-            return DEFAULT_POSTERS;
+            return defaults;
           }
           const config: InvitationPostersConfig = {
             generalUrl: parsed.generalUrl || '',
             familyVipUrl: parsed.familyVipUrl || '',
             generalUpdatedAt: parsed.generalUpdatedAt,
             familyVipUpdatedAt: parsed.familyVipUpdatedAt,
-            generalMessage: parsed.generalMessage || DEFAULT_POSTERS.generalMessage,
-            familyVipMessage: parsed.familyVipMessage || DEFAULT_POSTERS.familyVipMessage,
-            generalMessageUpdatedAt: parsed.generalMessageUpdatedAt || DEFAULT_POSTERS.generalMessageUpdatedAt,
-            familyVipMessageUpdatedAt: parsed.familyVipMessageUpdatedAt || DEFAULT_POSTERS.familyVipMessageUpdatedAt,
+            generalMessage: parsed.generalMessage || defaults.generalMessage,
+            familyVipMessage: parsed.familyVipMessage || defaults.familyVipMessage,
+            generalMessageUpdatedAt: parsed.generalMessageUpdatedAt || defaults.generalMessageUpdatedAt,
+            familyVipMessageUpdatedAt: parsed.familyVipMessageUpdatedAt || defaults.familyVipMessageUpdatedAt,
             includeGeneralPoster: parsed.includeGeneralPoster !== false,
             includeFamilyVipPoster: parsed.includeFamilyVipPoster !== false
           };
