@@ -460,7 +460,7 @@ export const GiftWishlist: FC<GiftWishlistProps> = ({ onNotify }) => {
                     <span>{item.price === 0 ? 'Give' : (item.isFunded ? 'Gift Again' : 'Pay for Item')}</span>
                   </button>
 
-                  {!item.isFunded && (
+                  {wedding.couple.allowReserve !== false && !item.isFunded && (
                     item.isReserved ? (
                       <div className="w-full relative overflow-hidden rounded-xl border border-brand-espresso/10 bg-gradient-to-r from-brand-sand/40 to-brand-sand/10 p-2 sm:p-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between relative z-10 gap-1 sm:gap-2">

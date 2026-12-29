@@ -223,12 +223,20 @@ export const AdminModal: FC<AdminDashboardProps> = ({ isOpen, onClose, onNotify,
   };
 
   const handleDeleteAdminRole = (roleConfig: AdminRoleConfig) => {
-    const isPermanent = wedding.id === 'busonma-bunigom'
-      ? (roleConfig.role === 'busonma' || roleConfig.role === 'bunigom')
-      : (roleConfig.role === 'miracle' || roleConfig.role === 'malvin');
+    const isPermanent =
+      wedding.id === 'busonma-bunigom'
+        ? (roleConfig.role === 'busonma' || roleConfig.role === 'bunigom')
+        : wedding.id === 'uche-ifeanyi'
+          ? (roleConfig.role === 'uche' || roleConfig.role === 'ifeanyi')
+          : (roleConfig.role === 'miracle' || roleConfig.role === 'malvin');
 
     if (isPermanent) {
-      const names = wedding.id === 'busonma-bunigom' ? 'Bunigom and Busonma' : 'Miracle and Malvin';
+      const names =
+        wedding.id === 'busonma-bunigom'
+          ? 'Bunigom and Busonma'
+          : wedding.id === 'uche-ifeanyi'
+            ? 'Uche and Ifeanyi'
+            : 'Miracle and Malvin';
       onNotify('Protected', `${names} are the permanent creators and cannot be removed.`);
       return;
     }

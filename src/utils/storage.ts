@@ -840,7 +840,10 @@ export async function getStoredWishlistItems(): Promise<WishlistItem[]> {
   if (customItems !== null && customItems.length > 0) {
     return sortWishlistItems(customItems.filter(i => i.id !== '00000000-0000-0000-0000-000000000001' && i.name !== '__APP_INVITATION_POSTERS__'));
   }
-  return sortWishlistItems(INITIAL_WISHLIST_ITEMS);
+  if (getActiveCoupleId() === 'miracle-malvin') {
+    return sortWishlistItems(INITIAL_WISHLIST_ITEMS);
+  }
+  return sortWishlistItems([INITIAL_WISHLIST_ITEMS[0]]);
 }
 
 export async function saveWishlistItem(item: Omit<WishlistItem, 'id' | 'isFunded' | 'fundedBy' | 'isReserved' | 'reservedUntil' | 'reservedByEmail' | 'reservedByName'>): Promise<WishlistItem> {
@@ -1285,7 +1288,7 @@ export async function getInviteCodes(filterByRole?: string): Promise<InviteCode[
         }
 
         setLocalDb(MM_DB_CODES, cloudCodes);
-        if (filterByRole && !['all', 'master', 'miracle', 'malvin', 'busonma', 'bunigom'].includes(filterByRole)) {
+        if (filterByRole && !['all', 'master', 'miracle', 'malvin', 'busonma', 'bunigom', 'uche', 'ifeanyi'].includes(filterByRole)) {
           return cloudCodes.filter(c => c.created_by === filterByRole);
         }
         return cloudCodes;
@@ -1295,7 +1298,7 @@ export async function getInviteCodes(filterByRole?: string): Promise<InviteCode[
     }
   }
 
-  if (filterByRole && !['all', 'master', 'miracle', 'malvin', 'busonma', 'bunigom'].includes(filterByRole)) {
+  if (filterByRole && !['all', 'master', 'miracle', 'malvin', 'busonma', 'bunigom', 'uche', 'ifeanyi'].includes(filterByRole)) {
     return localCodes.filter(c => c.created_by === filterByRole);
   }
   return localCodes;
@@ -1559,11 +1562,48 @@ To help us finalize our guest list, please use your unique code 👉 *{code}* �
 We can’t wait to celebrate this blessed milestone with you!`
 };
 
+export const DEFAULT_INVITATION_MESSAGES_UCHE = {
+  general: `*WEDDING RECEPTION INVITATION 💍✨*
+We are overjoyed to invite you to celebrate with us at the Wedding Reception for *Uche & Ifeanyi*!
+
+✨ *Event:* Wedding Reception
+🗓 *Date:* Saturday, March 20, 2027 at 2:00 PM WAT
+📍 *Venue:* Villa Dome, Okunola Martins Cl, off Okotie Eboh Street, off Awolowo Road, Ikoyi, Lagos
+
+📌 *YOUR EXCLUSIVE RSVP CODE* 📌
+Please use your unique code 👉 *{code}* 👈 to RSVP online on or before *February 20th, 2027* here:
+🔗 {link}
+*(Kindly note that this code can only be used once)*
+✨ *A Gentle Reminder:* This is an adults-only celebration. Thank you for understanding!
+
+We look forward to celebrating with you! #U&Iforever`,
+
+  familyVip: `*HONOURED WEDDING & CELEBRATION INVITATION 💍✨*
+We are overjoyed to invite you as our valued family & VIP guest to celebrate our wedding festivities for *Uche & Ifeanyi*!
+
+✨ *Events Include:*
+1️⃣ *Exchange of Vows:* Saturday, March 20, 2027 at 12:00 PM WAT
+📍 Baywater Park, 8a Wole Olateju Cres, Lekki Phase I, Lagos
+
+2️⃣ *Wedding Reception:* Saturday, March 20, 2027 at 2:00 PM WAT
+📍 Villa Dome, Okunola Martins Cl, off Okotie Eboh Street, off Awolowo Road, Ikoyi, Lagos
+
+📌 *YOUR EXCLUSIVE RSVP CODE* 📌
+Please use your unique code 👉 *{code}* 👈 to RSVP online on or before *February 20th, 2027* here:
+🔗 {link}
+*(Kindly note that this code can only be used once)*
+✨ *A Gentle Reminder:* This is an adults-only celebration. Thank you for understanding!
+
+We can’t wait to celebrate this blessed milestone with you! #U&Iforever`
+};
+
 export const DEFAULT_INVITATION_MESSAGES = DEFAULT_INVITATION_MESSAGES_MIRACLE;
 
 export function getDefaultInvitationMessage(tier: 'general' | 'familyVip', coupleTitle: string = 'Miracle & Malvin'): string {
-  const isMiracle = coupleTitle.toLowerCase().includes('miracle');
-  return isMiracle ? DEFAULT_INVITATION_MESSAGES_MIRACLE[tier] : DEFAULT_INVITATION_MESSAGES_BUSONMA[tier];
+  const lower = coupleTitle.toLowerCase();
+  if (lower.includes('uche') || lower.includes('ifeanyi')) return DEFAULT_INVITATION_MESSAGES_UCHE[tier];
+  if (lower.includes('miracle')) return DEFAULT_INVITATION_MESSAGES_MIRACLE[tier];
+  return DEFAULT_INVITATION_MESSAGES_BUSONMA[tier];
 }
 
 export interface InvitationPostersConfig {
@@ -1588,11 +1628,13 @@ export function formatInviteMessage(
   coupleTitle: string = 'Miracle & Malvin',
   displayDate: string = 'Thursday, January 7 & Saturday, January 9, 2027'
 ): string {
-  const isMiracle = coupleTitle.toLowerCase().includes('miracle');
+  const lowerTitle = coupleTitle.toLowerCase();
+  const isMiracle = lowerTitle.includes('miracle');
+  const isUche = lowerTitle.includes('uche') || lowerTitle.includes('ifeanyi');
   
   // Clean base URL and construct the appropriate tier target URL
   const base = websiteUrl.replace(/\/main.*$|\/reception.*$|\/ceremony.*$|\/white-wedding.*$/i, '').replace(/\/$/, '');
-  const targetLink = isMiracle && tier === 'familyVip'
+  const targetLink = (isMiracle || isUche) && tier === 'familyVip'
     ? `${base}/main?code=${code}`
     : `${base}/?code=${code}`;
 
@@ -1642,8 +1684,13 @@ function getScopedPosterRowId(): string {
 }
 
 export function getDefaultPostersForActiveCouple(): InvitationPostersConfig {
-  const isBusonma = getActiveCoupleId() === 'busonma-bunigom';
-  const msgs = isBusonma ? DEFAULT_INVITATION_MESSAGES_BUSONMA : DEFAULT_INVITATION_MESSAGES_MIRACLE;
+  const activeId = getActiveCoupleId();
+  const msgs =
+    activeId === 'uche-ifeanyi'
+      ? DEFAULT_INVITATION_MESSAGES_UCHE
+      : activeId === 'busonma-bunigom'
+        ? DEFAULT_INVITATION_MESSAGES_BUSONMA
+        : DEFAULT_INVITATION_MESSAGES_MIRACLE;
   return {
     generalUrl: '',
     familyVipUrl: '',

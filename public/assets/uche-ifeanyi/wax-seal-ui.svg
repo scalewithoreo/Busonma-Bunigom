@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="waxMain" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#768432"/>
+      <stop offset="55%" stop-color="#556122"/>
+      <stop offset="100%" stop-color="#353D14"/>
+    </radialGradient>
+    <linearGradient id="embossGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2DFB0"/>
+      <stop offset="50%" stop-color="#CFAF63"/>
+      <stop offset="100%" stop-color="#9A7B32"/>
+    </linearGradient>
+    <filter id="waxShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#1E230B" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <!-- Organic irregular wax rim -->
+  <path filter="url(#waxShadow)" fill="url(#waxMain)" d="M120 12 C148 10, 178 20, 198 40 C219 60, 230 88, 228 118 C227 149, 215 179, 195 199 C174 219, 146 229, 117 228 C87 227, 58 216, 38 195 C18 175, 10 146, 12 116 C14 86, 25 57, 46 37 C67 18, 92 14, 120 12 Z"/>
+  <!-- Inner stamped ring -->
+  <circle cx="120" cy="120" r="84" fill="#46501B" stroke="url(#embossGold)" stroke-width="4" opacity="0.95"/>
+  <circle cx="120" cy="120" r="76" fill="none" stroke="#EBE6D6" stroke-width="1" opacity="0.45"/>
+  <!-- Embossed U & I -->
+  <text x="86" y="138" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="64" fill="url(#embossGold)">U</text>
+  <text x="122" y="134" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="32" fill="#EBE6D6">&amp;</text>
+  <text x="156" y="138" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="64" fill="url(#embossGold)">I</text>
+</svg>
