@@ -1,12 +1,10 @@
 import { WeddingConfig } from '../../types/wedding';
 import { miracleMalvinConfig } from './miracle-malvin';
 import { busonmaBunigomConfig } from './busonma-bunigom';
-import { ucheIfeanyiConfig } from './uche-ifeanyi';
 
 export const COUPLE_CONFIGS: Record<string, WeddingConfig> = {
   'miracle-malvin': miracleMalvinConfig,
   'busonma-bunigom': busonmaBunigomConfig,
-  'uche-ifeanyi': ucheIfeanyiConfig,
 };
 
 export const ALL_COUPLES: WeddingConfig[] = Object.values(COUPLE_CONFIGS);
@@ -44,9 +42,6 @@ export function resolveCoupleId(identifier?: string): string {
   }
   if (clean.includes('miracle') || clean.includes('malvin') || clean.includes('chibudike')) {
     return 'miracle-malvin';
-  }
-  if (clean.includes('uche') || clean.includes('uchenna') || clean.includes('ifeanyi') || clean.includes('theswaggys') || clean.includes('uandiforever')) {
-    return 'uche-ifeanyi';
   }
 
   return DEFAULT_COUPLE_ID;

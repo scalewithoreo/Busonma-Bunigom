@@ -33,7 +33,6 @@ export interface CoupleInfo {
   wishlistAlt: string;
   wishlistMessage?: string[];
   wishlistSignature?: string[];
-  allowReserve?: boolean;
 }
 
 export interface EventScheduleItem {

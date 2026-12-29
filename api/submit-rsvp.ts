@@ -46,15 +46,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const isAttending = attendance === 'Attending';
       const registryUrl = websiteUrl ? `${websiteUrl}/#gifts` : '/#gifts';
 
-      const isUche = coupleId === 'uche-ifeanyi' || (websiteUrl && (websiteUrl.toLowerCase().includes('uche') || websiteUrl.toLowerCase().includes('ifeanyi')));
-      const isBusonma = !isUche && (coupleId === 'busonma-bunigom' || (websiteUrl && websiteUrl.toLowerCase().includes('busonma')));
-      const coupleTitle = isUche ? 'Uche & Ifeanyi' : isBusonma ? 'Busonma & Bunigom' : 'Miracle & Malvin';
-      const coupleDateStr = isUche
-        ? 'Saturday, March 20, 2027 &bull; Lagos, Nigeria'
-        : isBusonma
-          ? 'Saturday, March 27, 2027 &bull; Lagos, Nigeria'
-          : 'January 2027 &bull; Lagos, Nigeria';
-      const coupleHashtag = isUche ? '#U&Iforever' : isBusonma ? '#BB2ONE' : '#MiracleAndMalvin';
+      const isBusonma = coupleId === 'busonma-bunigom' || (websiteUrl && websiteUrl.toLowerCase().includes('busonma'));
+      const coupleTitle = isBusonma ? 'Busonma & Bunigom' : 'Miracle & Malvin';
+      const coupleDateStr = isBusonma ? 'Saturday, March 27, 2027 &bull; Lagos, Nigeria' : 'January 2027 &bull; Lagos, Nigeria';
+      const coupleHashtag = isBusonma ? '#BB2ONE' : '#MiracleAndMalvin';
       const senderName = coupleTitle;
 
       const subject = isAttending
@@ -63,33 +58,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // Celebration details block depending on couple and guest selection
       let eventDetailsHtml = '';
-      if (isUche) {
-        if (selectedDate === 'both') {
-          eventDetailsHtml = `
-            <div style="background-color: #faf8f2; border: 1px solid #e7e0d3; border-radius: 16px; padding: 20px 25px; margin-bottom: 25px;">
-              <p style="margin: 0 0 10px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #6b732a; font-weight: 600;">Wedding Celebration Details</p>
-              <div style="margin-bottom: 14px;">
-                <p style="margin: 0 0 2px 0; font-size: 14px; font-weight: bold; color: #232616;">1. Exchange of Vows</p>
-                <p style="margin: 0; font-size: 13px; color: #44403c; line-height: 1.5;"><strong>Date & Time:</strong> Saturday, March 20, 2027 &bull; 12:00 PM WAT</p>
-                <p style="margin: 2px 0 0 0; font-size: 13px; color: #78716c; line-height: 1.4;">Baywater Park, 8a Wole Olateju Cres, Lekki Phase I, Lagos</p>
-              </div>
-              <div style="padding-top: 12px; border-top: 1px dashed #e7e0d3;">
-                <p style="margin: 0 0 2px 0; font-size: 14px; font-weight: bold; color: #232616;">2. Wedding Reception</p>
-                <p style="margin: 0; font-size: 13px; color: #44403c; line-height: 1.5;"><strong>Date & Time:</strong> Saturday, March 20, 2027 &bull; 2:00 PM WAT</p>
-                <p style="margin: 2px 0 0 0; font-size: 13px; color: #78716c; line-height: 1.4;">Villa Dome, Okunola Martins Cl, off Okotie Eboh Street, off Awolowo Road, Ikoyi, Lagos</p>
-              </div>
-            </div>
-          `;
-        } else {
-          eventDetailsHtml = `
-            <div style="background-color: #faf8f2; border: 1px solid #e7e0d3; border-radius: 16px; padding: 20px 25px; margin-bottom: 25px;">
-              <p style="margin: 0 0 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #6b732a; font-weight: 600;">Wedding Reception Details</p>
-              <p style="margin: 0 0 4px 0; font-size: 14px; color: #232616;"><strong>Date & Time:</strong> Saturday, March 20, 2027 &bull; 2:00 PM WAT</p>
-              <p style="margin: 0; font-size: 13px; color: #78716c; line-height: 1.4;">Villa Dome, Okunola Martins Cl, off Okotie Eboh Street, off Awolowo Road, Ikoyi, Lagos</p>
-            </div>
-          `;
-        }
-      } else if (isBusonma) {
+      if (isBusonma) {
         eventDetailsHtml = `
           <div style="background-color: #faf8f2; border: 1px solid #e7e0d3; border-radius: 16px; padding: 20px 25px; margin-bottom: 25px;">
             <p style="margin: 0 0 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #8c734e; font-weight: 600;">Wedding Celebration Details</p>
